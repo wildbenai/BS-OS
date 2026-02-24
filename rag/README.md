@@ -28,6 +28,11 @@ Model-agnostic retrieval layer for personal memory and operating context.
 6. Query:
    - `python rag/src/rag_v1/query.py "When is Jordi's birthday?"`
 
+7. Recipe store (new):
+   - init schema: `python -c '...execute rag/sql/002_recipes.sql...'` (already applied)
+   - add recipe: `python rag/src/rag_v1/recipes.py add --title "..." --text "..." --source-url "..."`
+   - search recipe: `python rag/src/rag_v1/recipes.py search "high protein batch dinner"`
+
 ## Data model
 - `documents`: source-level metadata and checksums
 - `chunks`: chunked text, embeddings, tsvector, and metadata
