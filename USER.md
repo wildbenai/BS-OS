@@ -8,7 +8,9 @@ _Learn about the person you're helping. Update this as you go._
   Ben
 - **Pronouns:** _(optional)_
 - **Timezone:**
+  AEST
 - **Notes:**
+  Wants Skippy to be proactive.
 
 ## Context
 
