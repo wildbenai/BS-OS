@@ -17,7 +17,7 @@ CREATE TABLE IF NOT EXISTS chunks (
   heading TEXT,
   content TEXT NOT NULL,
   content_tsv TSVECTOR,
-  embedding VECTOR(3072),
+  embedding VECTOR(1536),
   metadata JSONB NOT NULL DEFAULT '{}'::jsonb,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
