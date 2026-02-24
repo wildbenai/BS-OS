@@ -30,7 +30,11 @@ Model-agnostic retrieval layer for personal memory and operating context.
 
 7. Recipe store (new):
    - init schema: `python -c '...execute rag/sql/002_recipes.sql...'` (already applied)
-   - add recipe: `python rag/src/rag_v1/recipes.py add --title "..." --text "..." --source-url "..."`
+   - add recipe (direct): `python rag/src/rag_v1/recipes.py add --title "..." --text "..." --source-url "..."`
+   - add recipe (intake template):
+     - `python rag/src/rag_v1/recipe_intake.py --init-template`
+     - fill `rag/recipe-intake-template.txt`
+     - `python rag/src/rag_v1/recipe_intake.py --input-file rag/recipe-intake-template.txt`
    - search recipe: `python rag/src/rag_v1/recipes.py search "high protein batch dinner"`
 
 ## Data model
