@@ -17,7 +17,8 @@ Model-agnostic retrieval layer for personal memory and operating context.
 1. Start Postgres with pgvector (existing DB is fine)
 2. Set env:
    - `RAG_DATABASE_URL=postgresql://...`
-   - `OPENAI_API_KEY=...`
+   - `RAG_EMBED_PROVIDER=local` (default, no API key) or `openai`
+   - `OPENAI_API_KEY=...` (only if provider is `openai`)
 3. Install deps:
    - `pip install -r rag/requirements.txt`
 4. Initialize schema:

@@ -34,7 +34,7 @@ def main():
         text = f.read_text(errors="ignore")
         rel = str(f)
         doc_id, changed = store.upsert_document(rel, "markdown", text, {"source_path": rel})
-        if not changed:
+        if not changed and store.chunk_count_for_source(rel) > 0:
             print(f"skip unchanged: {rel}")
             continue
 

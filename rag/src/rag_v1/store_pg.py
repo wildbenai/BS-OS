@@ -54,6 +54,11 @@ class PgStore:
             conn.commit()
             return doc_id, True
 
+    def chunk_count_for_source(self, source_path: str) -> int:
+        with self.connect() as conn, conn.cursor() as cur:
+            cur.execute("SELECT COUNT(*) FROM chunks WHERE source_path=%s", (source_path,))
+            return int(cur.fetchone()[0])
+
     def insert_chunk(self, document_id: int, source_path: str, chunk_index: int, heading: str | None, content: str, embedding: list[float], metadata: dict[str, Any]):
         with self.connect() as conn, conn.cursor() as cur:
             cur.execute(
