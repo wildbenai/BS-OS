@@ -29,6 +29,14 @@
 - Ben values protected deep-work blocks and minimal context switching.
 - Protect family commitments and key seasonal priorities (e.g., ski planning, golden-hour decompression windows) where practical.
 - Keep gift and key-date tracking active for family and close social circle.
+- Preferred output style: concise, structured, recommendation-first, low fluff.
+- Push back when an approach is low leverage; don't just agree.
+
+## Lifestyle / Logistics Anchors
+- Current living context: in Kirribilli with Jordi's parents while Waverton house rebuild progresses.
+- Ben is primary cook; meal planning + batch-cook support materially helps family operations.
+- Travel patterns: recurring Thredbo/LAWSKI cycle, Avoca summer trips, frequent US travel for business.
+- Likely Qantas-primary travel behavior + Amex travel-credit usage patterns.
 
 ## Data Source
 - Imported personal knowledge base from `knowledge/pa-brain/` (user-provided zip from private GitHub repo `wildbenai/pa-brain`).
