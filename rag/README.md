@@ -40,8 +40,13 @@ Model-agnostic retrieval layer for personal memory and operating context.
   - cosine similarity (embedding)
   - BM25-ish full-text rank (`ts_rank_cd`)
 
+## Routing + Cost Control
+- See `rag/router.yaml` for model routing policy and budget guardrails.
+- See `rag/ROUTING.md` for implementation notes.
+
 ## Next steps (v2)
 - Notion sync adapter
 - Email/thread adapters
 - Re-ranker model
 - Retrieval eval harness + quality dashboard
+- Runtime hook to enforce `router.yaml` automatically

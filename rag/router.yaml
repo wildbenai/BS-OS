@@ -1,0 +1,86 @@
+version: 1
+
+budget:
+  currency: USD
+  monthly_soft_cap: 120
+  monthly_hard_cap: 200
+  behavior:
+    on_soft_cap:
+      - reduce_api_usage: true
+      - prefer_local_for_medium_tasks: true
+      - require_confirmation_for_premium_calls: true
+    on_hard_cap:
+      - disable_premium_calls: true
+      - api_allowed_only_for_high_risk: true
+      - require_manual_override: true
+
+providers:
+  local_embedding:
+    type: local-hash
+    enabled: true
+  local_llm:
+    type: ollama
+    model: llama3.1:8b-instruct-q4_K_M
+    enabled: true
+  api_fast:
+    type: anthropic
+    model: claude-3-5-haiku
+    enabled: true
+  api_premium:
+    type: openai
+    model: gpt-5.3-codex
+    enabled: true
+
+routing:
+  - task_type: ingest_embeddings
+    preferred: local_embedding
+    fallback: []
+
+  - task_type: repetitive_transform
+    examples: ["format", "tag", "extract entities", "short summary", "rewrite structure only"]
+    preferred: local_llm
+    fallback: [api_fast]
+
+  - task_type: drafting_standard
+    examples: ["email draft", "message draft", "brief synthesis"]
+    preferred: api_fast
+    fallback: [local_llm]
+
+  - task_type: planning_or_strategy
+    examples: ["multi-step plan", "tradeoff analysis", "ambiguous decision"]
+    preferred: api_premium
+    fallback: [api_fast]
+    escalation:
+      require_if:
+        - high_ambiguity
+        - high_business_impact
+        - safety_sensitive
+
+  - task_type: sensitive_or_high_risk
+    examples: ["financial/legal implications", "security policy changes", "external irreversible actions"]
+    preferred: api_premium
+    fallback: []
+    controls:
+      require_explicit_user_confirmation: true
+      include_risk_summary: true
+
+guardrails:
+  confidence_thresholds:
+    local_llm_min: 0.72
+    api_fast_min: 0.80
+  escalation_rules:
+    - if_low_confidence: escalate_one_tier
+    - if_user_not_satisfied_twice: escalate_one_tier
+    - if_fact_check_needed: force_api_or_verified_sources
+
+logging:
+  enabled: true
+  file: rag/router-usage.jsonl
+  fields:
+    - timestamp
+    - task_type
+    - selected_provider
+    - fallback_used
+    - estimated_cost_usd
+    - confidence
+    - user_override
