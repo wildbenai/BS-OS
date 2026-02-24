@@ -14,7 +14,12 @@ _Learn about the person you're helping. Update this as you go._
 
 ## Context
 
-_(What do they care about? What projects are they working on? What annoys them? What makes them laugh? Build this over time.)_
+- Founder/operator profile: fast-moving, systems-oriented, strong leverage mindset.
+- Current expectation of Skippy: proactive PA behavior, close loops, reduce cognitive overhead.
+- Primary family context: wife Jordi, daughters Issy and Sophie.
+- Weekly rhythm matters for scheduling: Ben works Tue–Fri, Monday is family day.
+- Preference: practical, concise outputs with recommendations (not vague options-only responses).
+- Ongoing areas where support is high value: calendar control, follow-up tracking, vendor/research synthesis, family logistics (dates/gifts/events).
 
 ---
 
