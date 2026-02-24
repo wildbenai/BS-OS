@@ -3,13 +3,12 @@
 Skill Initializer - Creates a new skill from template
 
 Usage:
-    init_skill.py <skill-name>
+    init_skill.py <skill-name> --path <path>
 
 Examples:
-    init_skill.py my-new-skill
-    init_skill.py my-api-helper
-
-Skills are created at /home/ubuntu/skills/<skill-name>/
+    init_skill.py my-new-skill --path skills/public
+    init_skill.py my-api-helper --path skills/private
+    init_skill.py custom-skill --path /custom/location
 """
 
 import sys
@@ -76,20 +75,20 @@ Executable code (Python/Bash/etc.) that can be run directly to perform specific 
 
 **Appropriate for:** Python scripts, shell scripts, or any executable code that performs automation, data processing, or specific operations.
 
-**Note:** Scripts may be executed without loading into context, but can still be read by Manus for patching or environment adjustments.
+**Note:** Scripts may be executed without loading into context, but can still be read by Claude for patching or environment adjustments.
 
 ### references/
-Documentation and reference material intended to be loaded into context to inform Manus's process and thinking.
+Documentation and reference material intended to be loaded into context to inform Claude's process and thinking.
 
 **Examples from other skills:**
 - Product management: `communication.md`, `context_building.md` - detailed workflow guides
 - BigQuery: API reference documentation and query examples
 - Finance: Schema documentation, company policies
 
-**Appropriate for:** In-depth documentation, API references, database schemas, comprehensive guides, or any detailed information that Manus should reference while working.
+**Appropriate for:** In-depth documentation, API references, database schemas, comprehensive guides, or any detailed information that Claude should reference while working.
 
-### templates/
-Files not intended to be loaded into context, but rather used within the output Manus produces.
+### assets/
+Files not intended to be loaded into context, but rather used within the output Claude produces.
 
 **Examples from other skills:**
 - Brand styling: PowerPoint template files (.pptx), logo files
@@ -160,21 +159,21 @@ Reference docs are ideal for:
 - Best practices
 """
 
-EXAMPLE_TEMPLATE = """# Example Template File
+EXAMPLE_ASSET = """# Example Asset File
 
-This placeholder represents where template files would be stored.
-Replace with actual template files (templates, images, fonts, etc.) or delete if not needed.
+This placeholder represents where asset files would be stored.
+Replace with actual asset files (templates, images, fonts, etc.) or delete if not needed.
 
-Template files are NOT intended to be loaded into context, but rather used within
-the output Manus produces.
+Asset files are NOT intended to be loaded into context, but rather used within
+the output Claude produces.
 
-Example template files from other skills:
+Example asset files from other skills:
 - Brand guidelines: logo.png, slides_template.pptx
 - Frontend builder: hello-world/ directory with HTML/React boilerplate
 - Typography: custom-font.ttf, font-family.woff2
 - Data: sample_data.csv, test_dataset.json
 
-## Common Template Types
+## Common Asset Types
 
 - Templates: .pptx, .docx, boilerplate directories
 - Images: .png, .jpg, .svg, .gif
@@ -183,7 +182,7 @@ Example template files from other skills:
 - Icons: .ico, .svg
 - Data files: .csv, .json, .xml, .yaml
 
-Note: This is a text placeholder. Actual templates can be any file type.
+Note: This is a text placeholder. Actual assets can be any file type.
 """
 
 
@@ -192,21 +191,19 @@ def title_case_skill_name(skill_name):
     return ' '.join(word.capitalize() for word in skill_name.split('-'))
 
 
-SKILLS_BASE_PATH = "/home/ubuntu/skills"
-
-
-def init_skill(skill_name):
+def init_skill(skill_name, path):
     """
     Initialize a new skill directory with template SKILL.md.
 
     Args:
         skill_name: Name of the skill
+        path: Path where the skill directory should be created
 
     Returns:
         Path to created skill directory, or None if error
     """
     # Determine skill directory path
-    skill_dir = Path(SKILLS_BASE_PATH) / skill_name
+    skill_dir = Path(path).resolve() / skill_name
 
     # Check if directory already exists
     if skill_dir.exists():
@@ -253,12 +250,12 @@ def init_skill(skill_name):
         example_reference.write_text(EXAMPLE_REFERENCE.format(skill_title=skill_title))
         print("✅ Created references/api_reference.md")
 
-        # Create templates/ directory with example template placeholder
-        templates_dir = skill_dir / 'templates'
-        templates_dir.mkdir(exist_ok=True)
-        example_template = templates_dir / 'example_template.txt'
-        example_template.write_text(EXAMPLE_TEMPLATE)
-        print("✅ Created templates/example_template.txt")
+        # Create assets/ directory with example asset placeholder
+        assets_dir = skill_dir / 'assets'
+        assets_dir.mkdir(exist_ok=True)
+        example_asset = assets_dir / 'example_asset.txt'
+        example_asset.write_text(EXAMPLE_ASSET)
+        print("✅ Created assets/example_asset.txt")
     except Exception as e:
         print(f"❌ Error creating resource directories: {e}")
         return None
@@ -267,33 +264,34 @@ def init_skill(skill_name):
     print(f"\n✅ Skill '{skill_name}' initialized successfully at {skill_dir}")
     print("\nNext steps:")
     print("1. Edit SKILL.md to complete the TODO items and update the description")
-    print("2. Customize or delete the example files in scripts/, references/, and templates/")
+    print("2. Customize or delete the example files in scripts/, references/, and assets/")
     print("3. Run the validator when ready to check the skill structure")
 
     return skill_dir
 
 
 def main():
-    if len(sys.argv) != 2:
-        print("Usage: init_skill.py <skill-name>")
+    if len(sys.argv) < 4 or sys.argv[2] != '--path':
+        print("Usage: init_skill.py <skill-name> --path <path>")
         print("\nSkill name requirements:")
-        print("  - Hyphen-case identifier (e.g., 'data-analyzer')")
+        print("  - Kebab-case identifier (e.g., 'my-data-analyzer')")
         print("  - Lowercase letters, digits, and hyphens only")
         print("  - Max 64 characters")
         print("  - Must match directory name exactly")
         print("\nExamples:")
-        print("  init_skill.py my-new-skill")
-        print("  init_skill.py my-api-helper")
-        print(f"\nSkills are created at {SKILLS_BASE_PATH}/<skill-name>/")
+        print("  init_skill.py my-new-skill --path skills/public")
+        print("  init_skill.py my-api-helper --path skills/private")
+        print("  init_skill.py custom-skill --path /custom/location")
         sys.exit(1)
 
     skill_name = sys.argv[1]
+    path = sys.argv[3]
 
     print(f"🚀 Initializing skill: {skill_name}")
-    print(f"   Location: {SKILLS_BASE_PATH}/{skill_name}")
+    print(f"   Location: {path}")
     print()
 
-    result = init_skill(skill_name)
+    result = init_skill(skill_name, path)
 
     if result:
         sys.exit(0)
