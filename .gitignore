@@ -1,0 +1,5 @@
+# Local secrets
+integrations/gmail/credentials.json
+integrations/gmail/token.json
+rag/.db_password
+rag/.venv/
