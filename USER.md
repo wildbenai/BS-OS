@@ -14,6 +14,7 @@ _Learn about the person you're helping. Update this as you go._
   ADHD + dyslexia context: keep outputs concise/structured.
   Spelling handling: make best-guess interpretation by default; ask clarification only when ambiguity could change meaning.
   Skills preference: use proper canonical skills from Git/source and preserve converted Manus-compatible versions (do not "unconvert").
+  Security rule: never install skills flagged as suspicious.
 
 ## Context
 
