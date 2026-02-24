@@ -1,0 +1,46 @@
+# RAG v1 (Skippy Memory Layer)
+
+Model-agnostic retrieval layer for personal memory and operating context.
+
+## Goals
+- Persist memory outside chat sessions/models
+- Support future agent iterations without migration pain
+- Provide hybrid retrieval (semantic + keyword)
+- Keep ingestion reproducible and auditable
+
+## Stack (v1)
+- PostgreSQL + pgvector
+- Python ingestion/query CLI
+- Markdown/file-first corpus (workspace files)
+
+## Quick start
+1. Start Postgres with pgvector (existing DB is fine)
+2. Set env:
+   - `RAG_DATABASE_URL=postgresql://...`
+   - `OPENAI_API_KEY=...`
+3. Install deps:
+   - `pip install -r rag/requirements.txt`
+4. Initialize schema:
+   - `python rag/src/rag_v1/ingest.py --init`
+5. Ingest corpus:
+   - `python rag/src/rag_v1/ingest.py --paths MEMORY.md memory knowledge`
+6. Query:
+   - `python rag/src/rag_v1/query.py "When is Jordi's birthday?"`
+
+## Data model
+- `documents`: source-level metadata and checksums
+- `chunks`: chunked text, embeddings, tsvector, and metadata
+
+## Design notes
+- Idempotent upsert by `(source_path, chunk_index)`
+- SHA256 checksums to skip unchanged docs
+- Heading-aware chunking for markdown
+- Hybrid ranking:
+  - cosine similarity (embedding)
+  - BM25-ish full-text rank (`ts_rank_cd`)
+
+## Next steps (v2)
+- Notion sync adapter
+- Email/thread adapters
+- Re-ranker model
+- Retrieval eval harness + quality dashboard
