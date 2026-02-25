@@ -78,6 +78,12 @@ This sits alongside RAG and stores authoritative facts/preferences.
 2. Context/detail/long-form: query RAG chunks second.
 3. If conflict: newest high-confidence structured record wins.
 
+### Chat signal ingestion (explicit, curated)
+- Script: `rag/src/rag_v1/chat_signals_ingest.py`
+- Example:
+  - `python rag/src/rag_v1/chat_signals_ingest.py --text "I prefer short bullet summaries" --source "telegram-chat"`
+- This intentionally ingests only explicit signals (preference/decision/routine patterns), not full chat firehose.
+
 ## Next steps (v2)
 - Notion sync adapter
 - Email/thread adapters
