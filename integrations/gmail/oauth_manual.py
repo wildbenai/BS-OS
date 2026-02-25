@@ -15,6 +15,8 @@ TOKEN = BASE / "token.json"
 
 def main():
     flow = InstalledAppFlow.from_client_secrets_file(str(CREDENTIALS), SCOPES)
+    # Required for manual copy/paste flow with Desktop OAuth client
+    flow.redirect_uri = "http://localhost"
     auth_url, _ = flow.authorization_url(
         access_type="offline",
         include_granted_scopes="true",
