@@ -1,6 +1,7 @@
 # Local secrets
 integrations/gmail/credentials.json
 integrations/gmail/token.json
+integrations/gmail/style_profile.md
 integrations/gmail/.venv/
 integrations/gmail/__pycache__/
 rag/.db_password
