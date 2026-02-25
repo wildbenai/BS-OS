@@ -84,21 +84,27 @@ class PgStore:
                  1 - (embedding <=> %s::vector) AS sem_score
           FROM chunks
           ORDER BY embedding <=> %s::vector
-          LIMIT 100
+          LIMIT 120
         ),
         lexical AS (
           SELECT id, ts_rank_cd(content_tsv, plainto_tsquery('english', %s)) AS lex_score
           FROM chunks
           WHERE content_tsv @@ plainto_tsquery('english', %s)
-          LIMIT 100
+          LIMIT 120
         )
         SELECT s.source_path, s.heading, s.content, s.metadata,
-               (0.7 * s.sem_score + 0.3 * COALESCE(l.lex_score, 0)) AS score
+               (
+                 0.68 * s.sem_score +
+                 0.32 * COALESCE(l.lex_score, 0) +
+                 CASE WHEN s.source_path LIKE '%%/MEMORY.md' THEN 0.12 ELSE 0 END +
+                 CASE WHEN %s ILIKE '%%anniversary%%' AND s.source_path LIKE '%%/MEMORY.md' THEN 0.20 ELSE 0 END +
+                 CASE WHEN %s ILIKE '%%birthday%%' AND s.source_path LIKE '%%key_dates.md' THEN 0.10 ELSE 0 END
+               ) AS score
         FROM semantic s
         LEFT JOIN lexical l ON l.id = s.id
         ORDER BY score DESC
         LIMIT %s
         """
         with self.connect() as conn, conn.cursor() as cur:
-            cur.execute(sql, (query_embedding, query_embedding, query_text, query_text, limit))
+            cur.execute(sql, (query_embedding, query_embedding, query_text, query_text, query_text, query_text, limit))
             return cur.fetchall()

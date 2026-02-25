@@ -25,6 +25,7 @@ cases:
       - "Peats Bite"
 
   - name: recipe_dijon
+    domain: recipe
     query: "Find the recipe with dijon and shallot"
     expect_any:
       - "dijon"

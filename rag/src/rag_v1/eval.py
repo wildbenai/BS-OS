@@ -6,6 +6,7 @@ import yaml
 
 from embedder import Embedder
 from store_pg import PgStore
+from recipes import search as recipe_search
 
 
 def main():
@@ -26,9 +27,14 @@ def main():
         q = c["query"]
         expect_any = [x.lower() for x in c.get("expect_any", [])]
 
-        qv = emb.embed(q)
-        rows = store.query_hybrid(qv, q, limit=args.k)
-        joined = "\n".join((r[2] or "") for r in rows).lower()
+        domain = c.get("domain", "memory")
+        if domain == "recipe":
+            rows = recipe_search(q, args.k)
+            joined = "\n".join((str(r[1]) + " " + str(r[3])) for r in rows).lower()
+        else:
+            qv = emb.embed(q)
+            rows = store.query_hybrid(qv, q, limit=args.k)
+            joined = "\n".join((r[2] or "") for r in rows).lower()
 
         ok = any(token in joined for token in expect_any)
         if ok:
