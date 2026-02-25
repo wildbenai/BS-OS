@@ -13,6 +13,7 @@ def main():
     parser.add_argument("--init", action="store_true", help="Initialize DB schema")
     parser.add_argument("--paths", nargs="*", default=[], help="Files/directories to ingest")
     parser.add_argument("--max-chars", type=int, default=2200)
+    parser.add_argument("--force", action="store_true", help="Reindex even if file checksum unchanged")
     args = parser.parse_args()
 
     store = PgStore.from_env()
@@ -27,13 +28,20 @@ def main():
         raise SystemExit("Provide --paths")
 
     embedder = Embedder()
+    embed_meta = {"provider": embedder.provider, "dims": embedder.dims}
     files = gather_markdown_files(args.paths)
     print(f"Found {len(files)} files")
 
     for f in files:
         text = f.read_text(errors="ignore")
         rel = str(f)
-        doc_id, changed = store.upsert_document(rel, "markdown", text, {"source_path": rel})
+        doc_id, changed = store.upsert_document(
+            rel,
+            "markdown",
+            text,
+            {"source_path": rel, "embedding": embed_meta},
+            force=args.force,
+        )
         if not changed and store.chunk_count_for_source(rel) > 0:
             print(f"skip unchanged: {rel}")
             continue

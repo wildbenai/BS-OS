@@ -1,5 +1,9 @@
 # Local secrets
 integrations/gmail/credentials.json
 integrations/gmail/token.json
+integrations/gmail/.venv/
+integrations/gmail/__pycache__/
 rag/.db_password
 rag/.venv/
+rag/**/__pycache__/
+*.pyc

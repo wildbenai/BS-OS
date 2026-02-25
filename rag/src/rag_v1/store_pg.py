@@ -29,12 +29,12 @@ class PgStore:
             cur.execute(sql_path.read_text())
             conn.commit()
 
-    def upsert_document(self, source_path: str, source_type: str, text: str, metadata: dict[str, Any]) -> tuple[int, bool]:
+    def upsert_document(self, source_path: str, source_type: str, text: str, metadata: dict[str, Any], force: bool = False) -> tuple[int, bool]:
         checksum = hashlib.sha256(text.encode("utf-8")).hexdigest()
         with self.connect() as conn, conn.cursor() as cur:
             cur.execute("SELECT id, checksum_sha256 FROM documents WHERE source_path = %s", (source_path,))
             row = cur.fetchone()
-            if row and row[1] == checksum:
+            if (not force) and row and row[1] == checksum:
                 return row[0], False
 
             if row:

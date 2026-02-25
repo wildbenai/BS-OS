@@ -17,7 +17,9 @@ Model-agnostic retrieval layer for personal memory and operating context.
 1. Start Postgres with pgvector (existing DB is fine)
 2. Set env:
    - `RAG_DATABASE_URL=postgresql://...`
-   - `RAG_EMBED_PROVIDER=local` (default, no API key) or `openai`
+   - `RAG_EMBED_PROVIDER=local` (hash), `local-st` (sentence-transformers), or `openai`
+   - `RAG_EMBED_DIMS=1536` (default)
+   - `RAG_ST_MODEL=sentence-transformers/all-MiniLM-L6-v2` (for `local-st`)
    - `OPENAI_API_KEY=...` (only if provider is `openai`)
 3. Install deps:
    - `pip install -r rag/requirements.txt`
@@ -52,6 +54,13 @@ Model-agnostic retrieval layer for personal memory and operating context.
 ## Routing + Cost Control
 - See `rag/router.yaml` for model routing policy and budget guardrails.
 - See `rag/ROUTING.md` for implementation notes.
+
+## Evaluation
+- Benchmark file: `rag/eval/benchmark.yaml`
+- Run:
+  - `python rag/src/rag_v1/eval.py --k 5`
+- Reindex helper:
+  - `bash rag/scripts/reindex_all.sh`
 
 ## Next steps (v2)
 - Notion sync adapter

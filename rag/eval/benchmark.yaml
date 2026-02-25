@@ -1,0 +1,31 @@
+cases:
+  - name: jordi_birthday
+    query: "When is Jordi's birthday?"
+    expect_any:
+      - "Jordi Sutton"
+      - "22 Jun"
+
+  - name: monday_family_day
+    query: "What day does Ben have family day with Sophie?"
+    expect_any:
+      - "Monday"
+      - "family day"
+
+  - name: babysitter_weekly_admin
+    query: "What do we need to do each Sunday for babysitter?"
+    expect_any:
+      - "confirm babysitter hours"
+      - "pay"
+      - "Karo"
+
+  - name: anniversary
+    query: "When is wedding anniversary and where?"
+    expect_any:
+      - "28 Nov 2020"
+      - "Peats Bite"
+
+  - name: recipe_dijon
+    query: "Find the recipe with dijon and shallot"
+    expect_any:
+      - "dijon"
+      - "shallot"
