@@ -44,11 +44,16 @@ python drafts.py list-label --label <LABEL_ID> --max 20
 > Note: this expects **label ID**, not display name.
 
 ## Automation pattern (next)
-- Add label in Gmail: `AI_REPLY`
+- Add label in Gmail manually: `AI_REPLY`
 - Poll labeled emails
 - Generate response body
-- Call `drafts.py reply ...`
-- Add marker label (e.g. `AI_DRAFTED`) to avoid duplicates (to be added)
+- Create in-thread draft reply
+- Track processed message IDs in local `state.json` (no message-modify scope required)
+
+Run loop once:
+```bash
+python ai_reply_loop.py --label AI_REPLY --max 20
+```
 
 ## Security notes
 - `credentials.json` and `token.json` are ignored in git
