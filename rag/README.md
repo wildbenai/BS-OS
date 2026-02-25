@@ -62,6 +62,22 @@ Model-agnostic retrieval layer for personal memory and operating context.
 - Reindex helper:
   - `bash rag/scripts/reindex_all.sh`
 
+## LifeOS Structured Truth Layer (new)
+This sits alongside RAG and stores authoritative facts/preferences.
+
+- Schema: `rag/sql/003_lifeos.sql`
+- Migration from imported markdown:
+  - `python rag/src/rag_v1/lifeos_migrate.py`
+- Query examples:
+  - `python rag/src/rag_v1/lifeos_query.py dates --q "Jordi"`
+  - `python rag/src/rag_v1/lifeos_query.py prefs --q "Jordi"`
+  - `python rag/src/rag_v1/lifeos_query.py signals --q "work"`
+
+### Retrieval policy
+1. Critical facts (dates, contacts, preferences, routines): query LifeOS structured tables first.
+2. Context/detail/long-form: query RAG chunks second.
+3. If conflict: newest high-confidence structured record wins.
+
 ## Next steps (v2)
 - Notion sync adapter
 - Email/thread adapters
