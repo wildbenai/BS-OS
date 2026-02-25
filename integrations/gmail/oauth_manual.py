@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+import os
 from google_auth_oauthlib.flow import InstalledAppFlow
 
 SCOPES = [
@@ -14,6 +15,9 @@ TOKEN = BASE / "token.json"
 
 
 def main():
+    # Required for localhost callback during manual OAuth on headless SSH
+    os.environ.setdefault("OAUTHLIB_INSECURE_TRANSPORT", "1")
+
     flow = InstalledAppFlow.from_client_secrets_file(str(CREDENTIALS), SCOPES)
     # Required for manual copy/paste flow with Desktop OAuth client
     flow.redirect_uri = "http://localhost"
