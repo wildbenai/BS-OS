@@ -52,8 +52,17 @@ def main():
     args = ap.parse_args()
 
     s = svc()
-    res = s.users().messages().list(userId="me", labelIds=["SENT"], maxResults=250).execute()
-    ids = [m["id"] for m in res.get("messages", [])]
+    # Paginate through SENT to find enough qualifying messages
+    ids = []
+    page_token = None
+    while True:
+        res = s.users().messages().list(
+            userId="me", labelIds=["SENT"], maxResults=250, pageToken=page_token
+        ).execute()
+        ids.extend([m["id"] for m in res.get("messages", [])])
+        page_token = res.get("nextPageToken")
+        if not page_token or len(ids) >= 5000:
+            break
 
     chosen = []
     thread_ids = set()
