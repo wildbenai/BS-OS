@@ -6,6 +6,7 @@
   "scripts": {
     "start": "node src/operator.mjs",
     "run-task": "node src/operator.mjs --task",
+    "run-hybrid": "node src/hybrid_runner.mjs",
     "install-browser": "playwright install chromium"
   },
   "dependencies": {
