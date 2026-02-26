@@ -1,0 +1,15 @@
+{
+  "name": "web-operator",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node src/operator.mjs",
+    "run-task": "node src/operator.mjs --task",
+    "install-browser": "playwright install chromium"
+  },
+  "dependencies": {
+    "playwright": "^1.54.2",
+    "yaml": "^2.8.1"
+  }
+}

@@ -1,0 +1,94 @@
+import fs from 'fs';
+import path from 'path';
+import { chromium } from 'playwright';
+import YAML from 'yaml';
+
+const ROOT = process.cwd();
+const PROFILE_DIR = path.join(ROOT, '.profile');
+const POLICY_PATH = path.join(ROOT, 'policy.yaml');
+
+function loadPolicy() {
+  return YAML.parse(fs.readFileSync(POLICY_PATH, 'utf8'));
+}
+
+function parseArgs() {
+  const idx = process.argv.indexOf('--task');
+  return { taskPath: idx >= 0 ? process.argv[idx + 1] : null };
+}
+
+async function ensureDir(p) {
+  await fs.promises.mkdir(p, { recursive: true });
+}
+
+async function screenshot(page, outDir, label) {
+  const ts = new Date().toISOString().replace(/[:.]/g, '-');
+  const fp = path.join(outDir, `${ts}-${label}.png`);
+  await page.screenshot({ path: fp, fullPage: true });
+  return fp;
+}
+
+async function runTask(taskPath, policy) {
+  const task = JSON.parse(await fs.promises.readFile(taskPath, 'utf8'));
+  const outDir = path.join(ROOT, 'logs');
+  await ensureDir(outDir);
+
+  const context = await chromium.launchPersistentContext(PROFILE_DIR, {
+    headless: true,
+    viewport: { width: 1440, height: 900 }
+  });
+
+  const page = context.pages()[0] || await context.newPage();
+  const log = [];
+
+  try {
+    if (task.url) {
+      await page.goto(task.url, { waitUntil: 'domcontentloaded', timeout: 60000 });
+      log.push({ step: 'goto', url: task.url });
+    }
+
+    for (const step of task.steps || []) {
+      if (step.kind === 'click') {
+        await page.click(step.selector, { timeout: 20000 });
+        log.push({ step: 'click', selector: step.selector });
+      } else if (step.kind === 'type') {
+        await page.fill(step.selector, step.text || '');
+        log.push({ step: 'type', selector: step.selector });
+      } else if (step.kind === 'wait') {
+        await page.waitForTimeout(step.ms || 1000);
+        log.push({ step: 'wait', ms: step.ms || 1000 });
+      } else if (step.kind === 'checkpoint') {
+        const action = step.action || 'unknown';
+        const mustConfirm = (policy.requiresConfirm || []).includes(action);
+        if (mustConfirm) {
+          await screenshot(page, outDir, `checkpoint-${action}`);
+          throw new Error(`CHECKPOINT_REQUIRED:${action}`);
+        }
+      }
+    }
+
+    await screenshot(page, outDir, 'completed');
+    await fs.promises.writeFile(path.join(outDir, 'last-run.json'), JSON.stringify({ ok: true, log }, null, 2));
+    console.log('TASK_OK');
+  } catch (err) {
+    await screenshot(page, outDir, 'failed');
+    await fs.promises.writeFile(path.join(outDir, 'last-run.json'), JSON.stringify({ ok: false, error: String(err), log }, null, 2));
+    console.error(String(err));
+    process.exitCode = 1;
+  } finally {
+    await context.close();
+  }
+}
+
+async function main() {
+  const { taskPath } = parseArgs();
+  const policy = loadPolicy();
+
+  if (!taskPath) {
+    console.log('Web Operator ready. Run with: npm run run-task -- ./tasks/example.json');
+    return;
+  }
+
+  await runTask(path.resolve(taskPath), policy);
+}
+
+main();

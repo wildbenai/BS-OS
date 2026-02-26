@@ -1,0 +1,9 @@
+{
+  "url": "https://www.airbnb.com.au/",
+  "steps": [
+    { "kind": "wait", "ms": 2000 },
+    { "kind": "type", "selector": "input[placeholder*='Search destinations']", "text": "Kirribilli" },
+    { "kind": "wait", "ms": 1200 },
+    { "kind": "checkpoint", "action": "non_refundable_booking" }
+  ]
+}

@@ -1,0 +1,27 @@
+version: 1
+
+autoApprove:
+  maxSpendAud: 250
+  allowedDomains:
+    - airbnb.com
+    - amazon.com.au
+    - opentable.com
+    - resy.com
+  blockedActions:
+    - payment_submit
+    - irreversible_nonrefundable
+
+requiresConfirm:
+  - payment_submit
+  - non_refundable_booking
+  - identity_document_upload
+  - new_merchant_checkout
+
+logging:
+  screenshots: true
+  htmlSnapshots: false
+  outDir: ./logs
+
+credentials:
+  provider: onepassword
+  note: "Use 1Password browser extension/session on persistent profile."
