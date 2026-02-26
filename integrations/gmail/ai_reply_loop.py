@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import argparse
 import base64
+import re
 from email.mime.text import MIMEText
 from pathlib import Path
 from typing import Dict, Set
@@ -55,6 +56,26 @@ def get_message_meta(svc, msg_id: str):
     )
 
 
+def get_message_full(svc, msg_id: str):
+    return svc.users().messages().get(userId="me", id=msg_id, format="full").execute()
+
+
+def extract_text(payload) -> str:
+    if not payload:
+        return ""
+    mime = payload.get("mimeType", "")
+    body = payload.get("body", {}).get("data")
+    if mime == "text/plain" and body:
+        try:
+            return base64.urlsafe_b64decode(body + "==").decode("utf-8", errors="ignore")
+        except Exception:
+            return ""
+    out = []
+    for p in payload.get("parts", []) or []:
+        out.append(extract_text(p))
+    return "\n".join(x for x in out if x)
+
+
 def header(msg, name: str) -> str:
     for h in msg.get("payload", {}).get("headers", []):
         if h.get("name", "").lower() == name.lower():
@@ -88,12 +109,61 @@ def make_draft_reply(svc, msg_id: str, body_text: str):
     )
 
 
-def default_template(from_addr: str, subject: str) -> str:
-    return (
-        f"Draft reply for: {subject}\n\n"
-        "Thanks for the note — I’ve received this and will review it shortly.\n\n"
-        "[Skippy draft placeholder — replace with generated response]\n"
-    )
+def parse_name(from_header: str) -> str:
+    # e.g. "Denis Smith <x@y.com>" -> "Denis"
+    name = from_header.split("<", 1)[0].strip().strip('"')
+    if not name:
+        return "there"
+    return name.split()[0]
+
+
+def clean_body(text: str) -> str:
+    lines = []
+    for ln in text.splitlines():
+        s = ln.strip()
+        if not s:
+            continue
+        if s.startswith(">"):
+            continue
+        if s.lower().startswith(("from:", "sent:", "to:", "subject:")):
+            continue
+        lines.append(s)
+    return "\n".join(lines)
+
+
+def generate_draft_body(from_header: str, subject: str, inbound_text: str, snippet: str) -> str:
+    name = parse_name(from_header)
+    cleaned = clean_body(inbound_text or snippet or "")
+
+    questions = re.findall(r"([^\n\r\?]{8,}\?)", cleaned)
+    questions = [q.strip() for q in questions[:3]]
+
+    key_points = []
+    for kw in ["confirm", "approve", "review", "sign", "quote", "payment", "schedule", "window", "variation", "contract"]:
+        if re.search(rf"\b{kw}\b", cleaned, re.I):
+            key_points.append(kw)
+    key_points = list(dict.fromkeys(key_points))[:4]
+
+    lines = [f"Hi {name},", "", "Thanks for the email — got it."]
+
+    if questions:
+        lines.append("")
+        lines.append("Quick responses:")
+        for q in questions:
+            lines.append(f"- {q} I’ll confirm this shortly.")
+    elif key_points:
+        lines.append("")
+        lines.append("I’ve noted the key points:")
+        for k in key_points:
+            lines.append(f"- {k.capitalize()}")
+
+    lines.append("")
+    lines.append("I’ll revert with a clear update shortly.")
+    lines.append("")
+    lines.append("Thanks,")
+    lines.append("Ben")
+
+    return "\n".join(lines)
 
 
 def run_once(label_name: str = "AI_REPLY", max_messages: int = 20):
@@ -112,7 +182,14 @@ def run_once(label_name: str = "AI_REPLY", max_messages: int = 20):
             continue
 
         msg = get_message_meta(svc, msg_id)
-        body = default_template(header(msg, "From"), header(msg, "Subject"))
+        full = get_message_full(svc, msg_id)
+        inbound_text = extract_text(full.get("payload", {}))
+        body = generate_draft_body(
+            header(msg, "From"),
+            header(msg, "Subject"),
+            inbound_text,
+            full.get("snippet", ""),
+        )
         make_draft_reply(svc, msg_id, body)
 
         state["processed"].add(msg_id)
