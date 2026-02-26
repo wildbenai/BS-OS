@@ -23,8 +23,12 @@ async function ensureDir(p) {
 async function screenshot(page, outDir, label) {
   const ts = new Date().toISOString().replace(/[:.]/g, '-');
   const fp = path.join(outDir, `${ts}-${label}.png`);
-  await page.screenshot({ path: fp, fullPage: true });
-  return fp;
+  try {
+    await page.screenshot({ path: fp, fullPage: true });
+    return fp;
+  } catch {
+    return null;
+  }
 }
 
 async function runTask(taskPath, policy) {
@@ -48,7 +52,7 @@ async function runTask(taskPath, policy) {
 
     for (const step of task.steps || []) {
       if (step.kind === 'click') {
-        await page.click(step.selector, { timeout: 20000 });
+        await page.click(step.selector, { timeout: 20000, noWaitAfter: true });
         log.push({ step: 'click', selector: step.selector });
       } else if (step.kind === 'type') {
         await page.fill(step.selector, step.text || '');

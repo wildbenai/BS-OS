@@ -1,0 +1,13 @@
+{
+  "url": "https://www.amazon.com.au/s?k=Flipper+Zero+NRF24+module+SMA&rh=p_36%3A-8000",
+  "steps": [
+    { "kind": "wait", "ms": 3500 },
+    { "kind": "click", "selector": "a.a-link-normal.s-no-outline" },
+    { "kind": "wait", "ms": 2200 },
+    { "kind": "click", "selector": "#buybox-see-all-buying-choices, a#buybox-see-all-buying-choices, a[href*='offer-listing']" },
+    { "kind": "wait", "ms": 2200 },
+    { "kind": "click", "selector": "input[name='submit.addToCart'], #add-to-cart-button, input[name='submit.add-to-cart']" },
+    { "kind": "wait", "ms": 2200 },
+    { "kind": "checkpoint", "action": "payment_submit" }
+  ]
+}
