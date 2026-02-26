@@ -7,6 +7,9 @@ autoApprove:
     - amazon.com.au
     - opentable.com
     - resy.com
+  allowedActions:
+    - add_to_cart
+    - shortlist_only
   blockedActions:
     - payment_submit
     - irreversible_nonrefundable

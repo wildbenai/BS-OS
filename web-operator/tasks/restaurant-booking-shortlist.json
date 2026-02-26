@@ -1,0 +1,10 @@
+{
+  "url": "https://www.opentable.com.au/s/?covers=2&dateTime=2026-02-27T18%3A00%3A00&metroId=232",
+  "steps": [
+    { "kind": "wait", "ms": 3500 },
+    { "kind": "checkpoint", "action": "shortlist_only" },
+    { "kind": "click", "selector": "a[href*='/r/']" },
+    { "kind": "wait", "ms": 2200 },
+    { "kind": "checkpoint", "action": "non_refundable_booking" }
+  ]
+}

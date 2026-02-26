@@ -33,10 +33,13 @@ Edit `policy.yaml` for:
 - allowed domains
 - required confirmation checkpoints
 
-## 1Password guidance
-- Install 1Password browser extension in the persistent profile.
-- Keep passkeys/cards in 1Password.
-- Operator pauses at checkpoint actions (`payment_submit`, etc.) by design.
+## 1Password setup (next)
+Because this VPS is headless, use one of these:
+
+1) **Recommended now (fast):** keep credentialed actions in your attached Chrome session when needed.
+2) **Persistent worker path:** install a lightweight remote desktop (xrdp/noVNC), open the worker profile once, sign in to sites + 1Password, then continue headless.
+
+Operator remains confirm-first for risky actions (`payment_submit`, etc.).
 
 ## Next steps
 - Add site-specific playbooks:
