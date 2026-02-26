@@ -31,7 +31,7 @@ async function screenshot(page, outDir, label) {
   }
 }
 
-async function runTask(taskPath, policy) {
+async function runTask(taskPath, policy, attempt = 1) {
   const task = JSON.parse(await fs.promises.readFile(taskPath, 'utf8'));
   const outDir = path.join(ROOT, 'logs');
   await ensureDir(outDir);
@@ -95,12 +95,21 @@ async function runTask(taskPath, policy) {
     await fs.promises.writeFile(path.join(outDir, 'last-run.json'), JSON.stringify({ ok: true, log }, null, 2));
     console.log('TASK_OK');
   } catch (err) {
+    const errStr = String(err);
     await screenshot(page, outDir, 'failed');
-    await fs.promises.writeFile(path.join(outDir, 'last-run.json'), JSON.stringify({ ok: false, error: String(err), log }, null, 2));
-    console.error(String(err));
+    await fs.promises.writeFile(path.join(outDir, 'last-run.json'), JSON.stringify({ ok: false, attempt, error: errStr, log }, null, 2));
+
+    // Auto-retry once on browser crash-type failures
+    if (attempt < 2 && /Target crashed|Page crashed|browser has been closed/i.test(errStr)) {
+      console.error(`RETRYING_AFTER_CRASH attempt=${attempt + 1}`);
+      try { await context.close(); } catch {}
+      return await runTask(taskPath, policy, attempt + 1);
+    }
+
+    console.error(errStr);
     process.exitCode = 1;
   } finally {
-    await context.close();
+    try { await context.close(); } catch {}
   }
 }
 
