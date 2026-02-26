@@ -62,6 +62,27 @@ async function runTask(taskPath, policy) {
         log.push({ step: 'wait', ms: step.ms || 1000 });
       } else if (step.kind === 'checkpoint') {
         const action = step.action || 'unknown';
+
+        if (action === 'verify_cart') {
+          const cartIndicators = [
+            '#sc-active-cart',
+            '[data-name="Active Items"]',
+            '.sc-list-item',
+            '#sc-subtotal-amount-activecart',
+          ];
+          let ok = false;
+          for (const sel of cartIndicators) {
+            if (await page.locator(sel).count() > 0) {
+              ok = true;
+              break;
+            }
+          }
+          log.push({ step: 'verify_cart', ok });
+          await screenshot(page, outDir, ok ? 'cart-verified' : 'cart-not-verified');
+          if (!ok) throw new Error('CART_VERIFY_FAILED');
+          continue;
+        }
+
         const mustConfirm = (policy.requiresConfirm || []).includes(action);
         if (mustConfirm) {
           await screenshot(page, outDir, `checkpoint-${action}`);
