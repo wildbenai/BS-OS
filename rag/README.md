@@ -86,8 +86,14 @@ This sits alongside RAG and stores authoritative facts/preferences.
 
 ### Retrieval policy
 1. Critical facts (dates, contacts, preferences, routines): query LifeOS structured tables first.
-2. Context/detail/long-form: query RAG chunks second.
+2. Context/detail/long-form: query Page-Index RAG second.
 3. If conflict: newest high-confidence structured record wins.
+
+### Resolver (LifeOS-first + Page-Index fallback)
+- Script: `rag/src/rag_v1/resolver.py`
+- Example:
+  - `python rag/src/rag_v1/resolver.py "When is Jordi's birthday?"`
+  - `python rag/src/rag_v1/resolver.py "What did Denis change in the variation contract?"`
 
 ### Chat signal ingestion (explicit, curated)
 - Script: `rag/src/rag_v1/chat_signals_ingest.py`
