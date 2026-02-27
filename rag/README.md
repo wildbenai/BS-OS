@@ -94,6 +94,9 @@ This sits alongside RAG and stores authoritative facts/preferences.
 - Example:
   - `python rag/src/rag_v1/resolver.py "When is Jordi's birthday?"`
   - `python rag/src/rag_v1/resolver.py "What did Denis change in the variation contract?"`
+- Default workflow wiring:
+  - `query.py` uses resolver by default
+  - `eval.py` uses resolver by default (recipes stay recipe-domain specific)
 
 ### Chat signal ingestion (explicit, curated)
 - Script: `rag/src/rag_v1/chat_signals_ingest.py`
