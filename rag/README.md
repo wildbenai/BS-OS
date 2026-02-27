@@ -62,6 +62,14 @@ Model-agnostic retrieval layer for personal memory and operating context.
 - Reindex helper:
   - `bash rag/scripts/reindex_all.sh`
 
+## Phase B Runtime Efficiency
+- State compaction snapshot:
+  - `python rag/src/rag_v1/state_snapshot.py --input memory/YYYY-MM-DD.md`
+- Token telemetry report:
+  - `python rag/src/rag_v1/token_report.py --hours 72 --threshold 1200`
+- Daily automation:
+  - `rag/scripts/phaseb_daily.sh` (cron scheduled)
+
 ## Page-Index RAG Layer (new)
 Hierarchical retrieval index for document/page/section/chunk semantics.
 
