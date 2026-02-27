@@ -2,6 +2,7 @@
 
 ## Now
 
+- [ ] Wire resolver-first retrieval into Gmail draft generation context (LifeOS-first + Page-Index fallback before drafting).
 - [ ] Complete Gmail OAuth over SSH (manual redirect flow) so draft-only integration can start creating in-thread drafts.
 - [ ] Web automation capability plan (WIP): design robust browser control setup for reliable site actions (shopping, booking, account workflows) from Ben's real logged-in sessions with confirmation guardrails.
 - [ ] Get reference photo of Issy's star PJs from Ben → needed for Jordi's gift sourcing.
