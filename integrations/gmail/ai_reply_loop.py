@@ -136,9 +136,21 @@ def build_compact_context(subject: str, body: str) -> list[str]:
         return []
 
 
+def classify_intent(subject: str, cleaned: str) -> str:
+    s = f"{subject} {cleaned}".lower()
+    if any(k in s for k in ["approve", "sign", "contract", "variation", "payment", "quote"]):
+        return "decision"
+    if any(k in s for k in ["meeting", "schedule", "time", "calendar", "availability"]):
+        return "scheduling"
+    if any(k in s for k in ["thanks", "fyi", "update only", "for your information"]):
+        return "fyi"
+    return "general"
+
+
 def generate_draft_body(from_header: str, subject: str, inbound_text: str, snippet: str) -> str:
     name = parse_name(from_header)
     cleaned = clean_body(inbound_text or snippet or "")
+    intent = classify_intent(subject, cleaned)
 
     questions = re.findall(r"([^\n\r\?]{8,}\?)", cleaned)
     questions = [q.strip() for q in questions[:3]]
@@ -151,7 +163,16 @@ def generate_draft_body(from_header: str, subject: str, inbound_text: str, snipp
 
     context_lines = build_compact_context(subject, cleaned)
 
-    lines = [f"Hi {name},", "", "Thanks for the email — got it."]
+    lines = [f"Hi {name},", ""]
+
+    if intent == "decision":
+        lines.append("Thanks — I’ve reviewed this and noted the decision points.")
+    elif intent == "scheduling":
+        lines.append("Thanks — noted. I’ll align timing and confirm next steps.")
+    elif intent == "fyi":
+        lines.append("Thanks for the update — received.")
+    else:
+        lines.append("Thanks for the email — got it.")
 
     if context_lines:
         lines.append("")
@@ -169,10 +190,17 @@ def generate_draft_body(from_header: str, subject: str, inbound_text: str, snipp
             lines.append(f"- {k.capitalize()}")
 
     lines.append("")
-    lines.append("I’ll revert with a clear update shortly.")
+    if intent == "decision":
+        lines.append("I’ll revert with a clear yes/no + any required changes shortly.")
+    else:
+        lines.append("I’ll revert with a clear update shortly.")
     lines.append("")
     lines.append("Thanks,")
     lines.append("Ben")
+
+    if log_usage:
+        out_text = "\n".join(lines)
+        log_usage("email_draft_body", len(out_text), max(1, int(len(out_text)/4)), model=f"intent:{intent}")
 
     return "\n".join(lines)
 
