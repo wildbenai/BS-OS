@@ -5,6 +5,8 @@ import re
 
 from lifeos_query import conn as life_conn
 from page_index_query import search as page_search
+from embedder import Embedder
+from store_pg import PgStore
 
 CRITICAL_HINTS = [
     "birthday",
@@ -81,12 +83,24 @@ def resolve(query: str, limit: int = 8):
     critical = is_critical_fact_query(query)
 
     life_rows = life_lookup(query, limit=limit) if critical else []
-    page_rows = page_search(query, limit=limit)
+
+    # Preferred path: page-index search
+    try:
+        page_rows = page_search(query, limit=limit)
+        page_source = "page_index"
+    except Exception:
+        # Fallback path: legacy chunks search
+        emb = Embedder()
+        store = PgStore.from_env()
+        qv = emb.embed(query)
+        page_rows = store.query_hybrid(qv, query, limit=limit)
+        page_source = "legacy_chunks"
 
     return {
         "critical": critical,
         "life_hits": life_rows,
         "page_hits": page_rows,
+        "page_source": page_source,
     }
 
 
