@@ -28,6 +28,7 @@ _Learn about the person you're helping. Update this as you go._
 - Tooling consideration: currently using Motion at work; evaluating whether to migrate parts of planning/ops to Notion.
 - Email workflow preference: draft responses for Ben to send from his own account, and improve drafts over time based on his edits.
 - Messaging preference: WhatsApp drafting support desired long-term, but security posture should remain conservative for now.
+- Estimation preference: quote execution time in Skippy/operator timeframe (how quickly I can do it), not generic human-team timelines.
 
 ---
 
