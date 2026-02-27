@@ -62,6 +62,17 @@ Model-agnostic retrieval layer for personal memory and operating context.
 - Reindex helper:
   - `bash rag/scripts/reindex_all.sh`
 
+## Page-Index RAG Layer (new)
+Hierarchical retrieval index for document/page/section/chunk semantics.
+
+- Schema: `rag/sql/004_page_index.sql`
+- Build index:
+  - `python rag/src/rag_v1/page_index_migrate.py --paths MEMORY.md memory knowledge`
+- Query index:
+  - `python rag/src/rag_v1/page_index_query.py "When is Jordi's birthday?"`
+
+This complements (not replaces) LifeOS structured truth tables.
+
 ## LifeOS Structured Truth Layer (new)
 This sits alongside RAG and stores authoritative facts/preferences.
 
