@@ -47,7 +47,11 @@ class PolygonData:
         data = r.json()
         bars = (data.get("bars") or {}).get(symbol, [])
         # normalize to polygon-like shape expected by runner
-        return [{"c": b.get("c")} for b in bars if b.get("c") is not None]
+        return [
+            {"c": b.get("c"), "h": b.get("h"), "l": b.get("l"), "o": b.get("o"), "t": b.get("t")}
+            for b in bars
+            if b.get("c") is not None and b.get("h") is not None and b.get("l") is not None
+        ]
 
     def recent_bars(self, symbol: str, timespan: str = "minute", limit: int = 80) -> list[dict]:
         if self.api_key:

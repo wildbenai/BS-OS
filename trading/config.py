@@ -33,8 +33,9 @@ class Settings:
 
     fast_window: int = int(os.getenv("FAST_WINDOW", "8"))
     slow_window: int = int(os.getenv("SLOW_WINDOW", "21"))
-    bar_timespan: str = os.getenv("BAR_TIMESPAN", "minute")
-    bar_limit: int = int(os.getenv("BAR_LIMIT", "80"))
+    model_name: str = os.getenv("MODEL_NAME", "meanrev_atr")
+    bar_timespan: str = os.getenv("BAR_TIMESPAN", "day")
+    bar_limit: int = int(os.getenv("BAR_LIMIT", "120"))
 
 
 def load_settings() -> Settings:

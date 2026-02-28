@@ -41,13 +41,23 @@ def run_once(dry_run: bool = False):
 
     symbol = cfg.default_symbol
     bars = data.recent_bars(symbol, cfg.bar_timespan, cfg.bar_limit)
-    closes = [float(b.get("c")) for b in bars if "c" in b]
+    valid = [b for b in bars if b.get("c") is not None and b.get("h") is not None and b.get("l") is not None]
+    closes = [float(b["c"]) for b in valid]
+    highs = [float(b["h"]) for b in valid]
+    lows = [float(b["l"]) for b in valid]
     if not closes:
         log_event("skip", reason="no_bars", symbol=symbol)
         print("No bars")
         return
 
-    signal = generate_signal(closes, cfg.fast_window, cfg.slow_window)
+    signal = generate_signal(
+        closes,
+        highs=highs,
+        lows=lows,
+        fast_window=cfg.fast_window,
+        slow_window=cfg.slow_window,
+        model_name=cfg.model_name,
+    )
     price = closes[-1]
 
     account = broker.get_account()
