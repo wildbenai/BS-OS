@@ -47,6 +47,13 @@ def _symbols(cfg) -> list[str]:
     return out or [cfg.default_symbol]
 
 
+def _qty_for_price(cfg, price: float) -> int:
+    if cfg.default_qty and cfg.default_qty > 0:
+        return cfg.default_qty
+    # auto-size by notional cap
+    return max(1, int(cfg.max_position_usd / max(price, 0.01)))
+
+
 def run_once(dry_run: bool = False):
     cfg = load_settings()
 
@@ -96,10 +103,12 @@ def run_once(dry_run: bool = False):
         if side == "hold":
             continue
 
+        qty = _qty_for_price(cfg, price)
+
         decision = check_risk(
             symbol=symbol,
             side=side,
-            qty=cfg.default_qty,
+            qty=qty,
             price=price,
             allowed_symbols=tuple(_symbols(cfg)),
             allow_short=cfg.allow_short,
@@ -119,12 +128,12 @@ def run_once(dry_run: bool = False):
             continue
 
         if dry_run:
-            log_event("dry_run_order", symbol=symbol, side=side, qty=cfg.default_qty, price=price)
-            print(f"dry_run order {side} {cfg.default_qty} {symbol} @~{price}")
+            log_event("dry_run_order", symbol=symbol, side=side, qty=qty, price=price)
+            print(f"dry_run order {side} {qty} {symbol} @~{price}")
         else:
-            order = broker.submit_market_order(symbol=symbol, qty=cfg.default_qty, side=side)
-            log_event("order_submitted", symbol=symbol, side=side, qty=cfg.default_qty, order_id=order.get("id"))
-            print(f"order_submitted id={order.get('id')} side={side} symbol={symbol}")
+            order = broker.submit_market_order(symbol=symbol, qty=qty, side=side)
+            log_event("order_submitted", symbol=symbol, side=side, qty=qty, order_id=order.get("id"))
+            print(f"order_submitted id={order.get('id')} side={side} symbol={symbol} qty={qty}")
 
         submitted += 1
 
