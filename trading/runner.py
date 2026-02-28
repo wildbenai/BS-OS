@@ -33,11 +33,11 @@ def run_once(dry_run: bool = False):
         print("KILL_SWITCH active")
         return
 
-    if not cfg.alpaca_key_id or not cfg.alpaca_secret_key or not cfg.polygon_api_key:
-        raise SystemExit("Missing API credentials in .env")
+    if not cfg.alpaca_key_id or not cfg.alpaca_secret_key:
+        raise SystemExit("Missing Alpaca API credentials in .env")
 
     broker = AlpacaBroker(cfg.alpaca_key_id, cfg.alpaca_secret_key, cfg.alpaca_base_url)
-    data = PolygonData(cfg.polygon_api_key)
+    data = PolygonData(cfg.polygon_api_key, cfg.alpaca_key_id, cfg.alpaca_secret_key)
 
     symbol = cfg.default_symbol
     bars = data.recent_bars(symbol, cfg.bar_timespan, cfg.bar_limit)
