@@ -43,6 +43,9 @@ class Settings:
     no_trade_close_minutes: int = int(os.getenv("NO_TRADE_CLOSE_MINUTES", "5"))
     enforce_rth_only: bool = _bool("ENFORCE_RTH_ONLY", True)
 
+    regime_enabled: bool = _bool("REGIME_ENABLED", True)
+    regime_symbol: str = os.getenv("REGIME_SYMBOL", "SPY").upper()
+
 
 def load_settings() -> Settings:
     return Settings()

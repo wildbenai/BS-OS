@@ -13,6 +13,7 @@ from audit import log_event
 from config import load_settings
 from risk import check_risk
 from strategy import generate_signal
+from regime import classify_regime
 
 ROOT = Path(__file__).resolve().parent
 ET = ZoneInfo("America/New_York")
@@ -50,10 +51,11 @@ def _symbols(cfg) -> list[str]:
     return out or [cfg.default_symbol]
 
 
-def _qty_for_price(cfg, price: float) -> int:
+def _qty_for_price(cfg, price: float, size_mult: float = 1.0) -> int:
     if cfg.default_qty and cfg.default_qty > 0:
-        return cfg.default_qty
-    return max(1, int(cfg.max_position_usd / max(price, 0.01)))
+        return max(1, int(cfg.default_qty * max(size_mult, 0.1)))
+    cap = cfg.max_position_usd * max(size_mult, 0.1)
+    return max(1, int(cap / max(price, 0.01)))
 
 
 def _is_rth_guarded(cfg) -> tuple[bool, str]:
@@ -101,6 +103,39 @@ def run_once(dry_run: bool = False):
     account = broker.get_account()
     positions = broker.list_positions()
     day_pl = current_day_pl(account)
+
+    regime_mode = "normal"
+    regime_size_mult = 1.0
+    regime_max_positions = cfg.max_open_positions
+    if cfg.regime_enabled:
+        r_bars = data.recent_bars(cfg.regime_symbol, cfg.bar_timespan, max(60, cfg.bar_limit))
+        r_valid = [b for b in r_bars if b.get("c") is not None]
+        r_closes = [float(b["c"]) for b in r_valid]
+
+        up = 0
+        down = 0
+        for s in _symbols(cfg):
+            b = data.recent_bars(s, cfg.bar_timespan, 30)
+            v = [x for x in b if x.get("c") is not None]
+            if len(v) < 20:
+                continue
+            c0 = float(v[-20]["c"])
+            c1 = float(v[-1]["c"])
+            if c1 > c0:
+                up += 1
+            else:
+                down += 1
+        breadth = (up / max(1, (up + down)))
+
+        reg = classify_regime(r_closes, breadth, day_pl, cfg.max_daily_loss_usd)
+        regime_mode = reg.mode
+        regime_size_mult = reg.size_mult
+        regime_max_positions = max(0, min(cfg.max_open_positions, reg.max_positions))
+        log_event("regime", mode=regime_mode, size_mult=regime_size_mult, max_positions=regime_max_positions, reason=reg.reason, breadth=breadth, day_pl=day_pl)
+
+        if regime_mode == "stop":
+            print(f"cycle_skipped reason=regime_stop ({reg.reason})")
+            return
 
     submitted = 0
     considered = 0
@@ -166,7 +201,7 @@ def run_once(dry_run: bool = False):
         if side == "hold":
             continue
 
-        qty = _qty_for_price(cfg, price)
+        qty = _qty_for_price(cfg, price, regime_size_mult)
 
         decision = check_risk(
             symbol=symbol,
@@ -176,7 +211,7 @@ def run_once(dry_run: bool = False):
             allowed_symbols=tuple(_symbols(cfg)),
             allow_short=cfg.allow_short,
             max_position_usd=cfg.max_position_usd,
-            max_open_positions=cfg.max_open_positions,
+            max_open_positions=regime_max_positions,
             open_positions=positions,
             day_pl_usd=day_pl,
             max_daily_loss_usd=cfg.max_daily_loss_usd,
@@ -200,7 +235,7 @@ def run_once(dry_run: bool = False):
 
         submitted += 1
 
-    print(f"cycle_done model={cfg.model_name} considered={considered} submitted={submitted}")
+    print(f"cycle_done model={cfg.model_name} regime={regime_mode} considered={considered} submitted={submitted}")
 
 
 def main():
