@@ -1,0 +1,164 @@
+[
+  {
+    "symbol": "SPY",
+    "model": "trend_sma",
+    "trades": 2,
+    "win_rate": 1.0,
+    "profit_factor": Infinity,
+    "total_return": 0.1732314336539469,
+    "max_drawdown": 0.0
+  },
+  {
+    "symbol": "SPY",
+    "model": "meanrev_atr",
+    "trades": 17,
+    "win_rate": 0.7058823529411765,
+    "profit_factor": 4.532933512279903,
+    "total_return": 0.13089797738040443,
+    "max_drawdown": 0.027868143842608665
+  },
+  {
+    "symbol": "SPY",
+    "model": "breakout_20",
+    "trades": 11,
+    "win_rate": 0.45454545454545453,
+    "profit_factor": 1.78929816300107,
+    "total_return": 0.0719900832661664,
+    "max_drawdown": 0.059944609130079
+  },
+  {
+    "symbol": "QQQ",
+    "model": "trend_sma",
+    "trades": 2,
+    "win_rate": 0.5,
+    "profit_factor": 34.018522055061496,
+    "total_return": 0.19012198849863693,
+    "max_drawdown": 0.005792611109391332
+  },
+  {
+    "symbol": "QQQ",
+    "model": "meanrev_atr",
+    "trades": 14,
+    "win_rate": 0.5714285714285714,
+    "profit_factor": 1.371971058206975,
+    "total_return": 0.031035997994654174,
+    "max_drawdown": 0.07214503691650956
+  },
+  {
+    "symbol": "QQQ",
+    "model": "breakout_20",
+    "trades": 9,
+    "win_rate": 0.4444444444444444,
+    "profit_factor": 2.188748937828606,
+    "total_return": 0.14690974620629071,
+    "max_drawdown": 0.09499341584023643
+  },
+  {
+    "symbol": "AAPL",
+    "model": "trend_sma",
+    "trades": 4,
+    "win_rate": 0.5,
+    "profit_factor": 1.3803912007973156,
+    "total_return": 0.03294959743068637,
+    "max_drawdown": 0.1299508151405566
+  },
+  {
+    "symbol": "AAPL",
+    "model": "meanrev_atr",
+    "trades": 12,
+    "win_rate": 0.5833333333333334,
+    "profit_factor": 2.38248184676948,
+    "total_return": 0.1640639351978217,
+    "max_drawdown": 0.08363987892118177
+  },
+  {
+    "symbol": "AAPL",
+    "model": "breakout_20",
+    "trades": 7,
+    "win_rate": 0.5714285714285714,
+    "profit_factor": 3.0257904618683553,
+    "total_return": 0.2417863231251518,
+    "max_drawdown": 0.050954916109596425
+  },
+  {
+    "symbol": "MSFT",
+    "model": "trend_sma",
+    "trades": 3,
+    "win_rate": 0.3333333333333333,
+    "profit_factor": 0.4788096725830992,
+    "total_return": -0.07019592482045511,
+    "max_drawdown": 0.12358685556635773
+  },
+  {
+    "symbol": "MSFT",
+    "model": "meanrev_atr",
+    "trades": 28,
+    "win_rate": 0.7142857142857143,
+    "profit_factor": 1.4308636095444134,
+    "total_return": 0.08048839916574058,
+    "max_drawdown": 0.08040358979829801
+  },
+  {
+    "symbol": "MSFT",
+    "model": "breakout_20",
+    "trades": 8,
+    "win_rate": 0.25,
+    "profit_factor": 1.5861046463362884,
+    "total_return": 0.055848345624975426,
+    "max_drawdown": 0.0912000608834419
+  },
+  {
+    "symbol": "NVDA",
+    "model": "trend_sma",
+    "trades": 4,
+    "win_rate": 0.25,
+    "profit_factor": 1.2833464118309819,
+    "total_return": 0.01505026718460134,
+    "max_drawdown": 0.1283623989925633
+  },
+  {
+    "symbol": "NVDA",
+    "model": "meanrev_atr",
+    "trades": 21,
+    "win_rate": 0.8095238095238095,
+    "profit_factor": 11.203680902860395,
+    "total_return": 1.2107930282555923,
+    "max_drawdown": 0.02596824967938987
+  },
+  {
+    "symbol": "NVDA",
+    "model": "breakout_20",
+    "trades": 10,
+    "win_rate": 0.2,
+    "profit_factor": 0.3352612992467371,
+    "total_return": -0.8987904323362369,
+    "max_drawdown": 0.9056149463581835
+  },
+  {
+    "symbol": "AMZN",
+    "model": "trend_sma",
+    "trades": 5,
+    "win_rate": 0.4,
+    "profit_factor": 0.16593333877757513,
+    "total_return": -0.252789812737936,
+    "max_drawdown": 0.252789812737936
+  },
+  {
+    "symbol": "AMZN",
+    "model": "meanrev_atr",
+    "trades": 18,
+    "win_rate": 0.7777777777777778,
+    "profit_factor": 3.449876498591736,
+    "total_return": 0.3627061178417361,
+    "max_drawdown": 0.11029453925075089
+  },
+  {
+    "symbol": "AMZN",
+    "model": "breakout_20",
+    "trades": 9,
+    "win_rate": 0.5555555555555556,
+    "profit_factor": 0.4383788140985234,
+    "total_return": -0.14740699671789692,
+    "max_drawdown": 0.1921941020464444
+  }
+]
