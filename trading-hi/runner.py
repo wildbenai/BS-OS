@@ -2,16 +2,20 @@ from __future__ import annotations
 
 import argparse
 import time
+from datetime import datetime, timezone
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 from adapters.alpaca_broker import AlpacaBroker
 from adapters.polygon_data import PolygonData
+from adapters.quotes import AlpacaQuotes
 from audit import log_event
 from config import load_settings
 from risk import check_risk
 from strategy import generate_signal
 
 ROOT = Path(__file__).resolve().parent
+ET = ZoneInfo("America/New_York")
 
 
 def kill_switch_on() -> bool:
@@ -36,7 +40,6 @@ def _derive_side(signal: str, symbol: str, positions: list[dict]) -> str:
 
 def _symbols(cfg) -> list[str]:
     syms = list(cfg.allowed_symbols) if cfg.allowed_symbols else [cfg.default_symbol]
-    # Keep deterministic order + de-dup
     out = []
     seen = set()
     for s in syms:
@@ -50,8 +53,28 @@ def _symbols(cfg) -> list[str]:
 def _qty_for_price(cfg, price: float) -> int:
     if cfg.default_qty and cfg.default_qty > 0:
         return cfg.default_qty
-    # auto-size by notional cap
     return max(1, int(cfg.max_position_usd / max(price, 0.01)))
+
+
+def _is_rth_guarded(cfg) -> tuple[bool, str]:
+    now_et = datetime.now(timezone.utc).astimezone(ET)
+    if now_et.weekday() >= 5:
+        return True, "weekend"
+
+    minutes = now_et.hour * 60 + now_et.minute
+    open_m = 9 * 60 + 30
+    close_m = 16 * 60
+
+    if cfg.enforce_rth_only and (minutes < open_m or minutes >= close_m):
+        return True, "outside_rth"
+
+    if open_m <= minutes < open_m + cfg.no_trade_open_minutes:
+        return True, "open_noise_window"
+
+    if close_m - cfg.no_trade_close_minutes <= minutes < close_m:
+        return True, "close_noise_window"
+
+    return False, ""
 
 
 def run_once(dry_run: bool = False):
@@ -62,11 +85,18 @@ def run_once(dry_run: bool = False):
         print("KILL_SWITCH active")
         return
 
+    skip, reason = _is_rth_guarded(cfg)
+    if skip:
+        log_event("skip", reason=reason)
+        print(f"cycle_skipped reason={reason}")
+        return
+
     if not cfg.alpaca_key_id or not cfg.alpaca_secret_key:
         raise SystemExit("Missing Alpaca API credentials in .env")
 
     broker = AlpacaBroker(cfg.alpaca_key_id, cfg.alpaca_secret_key, cfg.alpaca_base_url)
     data = PolygonData(cfg.polygon_api_key, cfg.alpaca_key_id, cfg.alpaca_secret_key)
+    quotes = AlpacaQuotes(cfg.alpaca_key_id, cfg.alpaca_secret_key)
 
     account = broker.get_account()
     positions = broker.list_positions()
@@ -77,10 +107,33 @@ def run_once(dry_run: bool = False):
 
     for symbol in _symbols(cfg):
         considered += 1
+
+        quote = quotes.latest(symbol)
+        bid = quote.get("bid")
+        ask = quote.get("ask")
+        if not bid or not ask or ask <= bid:
+            log_event("skip", symbol=symbol, reason="invalid_quote")
+            continue
+
+        mid = (bid + ask) / 2.0
+        spread_bps = ((ask - bid) / mid) * 10000.0
+        if spread_bps > cfg.max_spread_bps:
+            log_event("skip", symbol=symbol, reason="spread_too_wide", spread_bps=spread_bps)
+            continue
+
         bars = data.recent_bars(symbol, cfg.bar_timespan, cfg.bar_limit)
-        valid = [b for b in bars if b.get("c") is not None and b.get("h") is not None and b.get("l") is not None]
+        valid = [
+            b
+            for b in bars
+            if b.get("c") is not None and b.get("h") is not None and b.get("l") is not None
+        ]
         if not valid:
             log_event("skip", reason="no_bars", symbol=symbol)
+            continue
+
+        last_vol = int(valid[-1].get("v") or 0)
+        if last_vol < cfg.min_last_bar_volume:
+            log_event("skip", symbol=symbol, reason="low_volume", last_vol=last_vol)
             continue
 
         closes = [float(b["c"]) for b in valid]
@@ -98,7 +151,17 @@ def run_once(dry_run: bool = False):
         price = closes[-1]
 
         side = _derive_side(signal, symbol, positions)
-        log_event("signal", symbol=symbol, signal=signal, side=side, price=price, day_pl=day_pl, model=cfg.model_name)
+        log_event(
+            "signal",
+            symbol=symbol,
+            signal=signal,
+            side=side,
+            price=price,
+            day_pl=day_pl,
+            model=cfg.model_name,
+            spread_bps=spread_bps,
+            last_vol=last_vol,
+        )
 
         if side == "hold":
             continue

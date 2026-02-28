@@ -48,7 +48,14 @@ class PolygonData:
         bars = (data.get("bars") or {}).get(symbol, [])
         # normalize to polygon-like shape expected by runner
         return [
-            {"c": b.get("c"), "h": b.get("h"), "l": b.get("l"), "o": b.get("o"), "t": b.get("t")}
+            {
+                "c": b.get("c"),
+                "h": b.get("h"),
+                "l": b.get("l"),
+                "o": b.get("o"),
+                "v": b.get("v"),
+                "t": b.get("t"),
+            }
             for b in bars
             if b.get("c") is not None and b.get("h") is not None and b.get("l") is not None
         ]

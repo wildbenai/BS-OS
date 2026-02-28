@@ -37,6 +37,12 @@ class Settings:
     bar_timespan: str = os.getenv("BAR_TIMESPAN", "day")
     bar_limit: int = int(os.getenv("BAR_LIMIT", "120"))
 
+    max_spread_bps: float = float(os.getenv("MAX_SPREAD_BPS", "12"))
+    min_last_bar_volume: int = int(os.getenv("MIN_LAST_BAR_VOLUME", "50000"))
+    no_trade_open_minutes: int = int(os.getenv("NO_TRADE_OPEN_MINUTES", "5"))
+    no_trade_close_minutes: int = int(os.getenv("NO_TRADE_CLOSE_MINUTES", "5"))
+    enforce_rth_only: bool = _bool("ENFORCE_RTH_ONLY", True)
+
 
 def load_settings() -> Settings:
     return Settings()
