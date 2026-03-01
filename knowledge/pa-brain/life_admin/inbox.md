@@ -7,6 +7,7 @@
 - [ ] Web automation capability plan (WIP): design robust browser control setup for reliable site actions (shopping, booking, account workflows) from Ben's real logged-in sessions with confirmation guardrails.
 - [ ] Get reference photo of Issy's star PJs from Ben → needed for Jordi's gift sourcing.
 - [ ] RAG v1 follow-up: run quality pass (metadata boosts + retrieval eval set), then mark implementation baseline complete.
+- [ ] Trading high-intensity data upgrade: set up fast news/event feed + premium market data keys (if chosen) so Skippy can wire low-latency inputs before next trading session.
 
 ## Next
 
