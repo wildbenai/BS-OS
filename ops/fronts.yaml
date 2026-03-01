@@ -1,0 +1,45 @@
+fronts:
+  - id: trading-core
+    owner: skippy
+    state: build
+    priority: high
+    objective: Run 7-day paper campaign with evidence-based gates.
+    health: yellow
+    next_checkpoint: "daily 08:00 AEST digest"
+    kill_criteria: "No gate progress after 5 trading days"
+
+  - id: trading-hi
+    owner: skippy
+    state: test
+    priority: medium
+    objective: Validate high-intensity model with guardrails.
+    health: yellow
+    next_checkpoint: "daily watchdog + weekly slippage review"
+    kill_criteria: "Persistent spread/volume skips with no fills for 1 week"
+
+  - id: gmail-ai-reply
+    owner: skippy
+    state: stabilize
+    priority: high
+    objective: Maintain draft-quality and resolver-first context reliability.
+    health: yellow
+    next_checkpoint: "daily loop health + weekly quality sample"
+    kill_criteria: "Repeated failures or low-confidence draft quality"
+
+  - id: rag-lifeos
+    owner: skippy
+    state: build
+    priority: high
+    objective: Complete quality pass and maintain resolver-first retrieval.
+    health: yellow
+    next_checkpoint: "weekly eval benchmark"
+    kill_criteria: "Regression on retrieval quality metrics"
+
+policies:
+  wip_limits:
+    build: 3
+    test: 3
+  review_cadence:
+    daily_digest: true
+    weekly_keep_kill_test: true
+  gate_required_for_new_front: true
