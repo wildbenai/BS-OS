@@ -1,0 +1,15 @@
+{
+  "overall_pass": false,
+  "checks": {
+    "signals_min": true,
+    "orders_min": false,
+    "error_rate_ok": true
+  },
+  "metrics": {
+    "signals": 21,
+    "orders": 0,
+    "errors": 0,
+    "events_total": 28,
+    "error_rate": 0.0
+  }
+}
