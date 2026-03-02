@@ -98,12 +98,19 @@ def run_once(dry_run: bool = False):
         price = closes[-1]
 
         side = _derive_side(signal, symbol, positions)
+
+        if side == "hold" and cfg.pressure_test_mode and symbol == cfg.pressure_test_symbol:
+            has_symbol_pos = any(p.get("symbol") == symbol and float(p.get("qty", 0)) != 0 for p in positions)
+            if not has_symbol_pos:
+                side = "buy"
+                log_event("pressure_test_force", symbol=symbol, reason="hold_override_for_path_validation")
+
         log_event("signal", symbol=symbol, signal=signal, side=side, price=price, day_pl=day_pl, model=cfg.model_name)
 
         if side == "hold":
             continue
 
-        qty = _qty_for_price(cfg, price)
+        qty = cfg.pressure_test_qty if (cfg.pressure_test_mode and symbol == cfg.pressure_test_symbol) else _qty_for_price(cfg, price)
 
         decision = check_risk(
             symbol=symbol,

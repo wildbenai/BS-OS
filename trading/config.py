@@ -37,6 +37,10 @@ class Settings:
     bar_timespan: str = os.getenv("BAR_TIMESPAN", "day")
     bar_limit: int = int(os.getenv("BAR_LIMIT", "120"))
 
+    pressure_test_mode: bool = _bool("PRESSURE_TEST_MODE", False)
+    pressure_test_symbol: str = os.getenv("PRESSURE_TEST_SYMBOL", "SPY").upper()
+    pressure_test_qty: int = int(os.getenv("PRESSURE_TEST_QTY", "1"))
+
 
 def load_settings() -> Settings:
     return Settings()
