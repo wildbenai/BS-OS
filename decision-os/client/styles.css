@@ -61,6 +61,16 @@ input, textarea, select {
 .inline { display:flex; flex-wrap:wrap; gap:.4rem; }
 .feedback-note { margin-top: .6rem; }
 .muted { color: var(--muted); }
+.modal {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--panel);
+  color: var(--text);
+  width: min(560px, 92vw);
+  padding: 0;
+}
+.modal::backdrop { background: rgba(0,0,0,.55); }
+
 @media (max-width: 900px) {
   .board { grid-template-columns: repeat(1, minmax(260px, 1fr)); }
   .review-grid { grid-template-columns: 1fr; }

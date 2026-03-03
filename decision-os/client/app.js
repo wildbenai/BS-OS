@@ -13,7 +13,10 @@ const el = {
   blockForm: document.getElementById("blockForm"),
   resetBlock: document.getElementById("resetBlock"),
   feedbackList: document.getElementById("feedbackList"),
-  feedbackNote: document.getElementById("feedbackNote")
+  feedbackNote: document.getElementById("feedbackNote"),
+  cardModal: document.getElementById("cardModal"),
+  cardForm: document.getElementById("cardForm"),
+  cancelCard: document.getElementById("cancelCard")
 };
 
 async function api(url, options = {}) {
@@ -95,7 +98,7 @@ function renderCard(card) {
   tpl.querySelector("p").textContent = card.notes || "";
   tpl.addEventListener("dragstart", (e) => e.dataTransfer.setData("text/plain", card.id));
 
-  tpl.querySelector('[data-action="edit"]').addEventListener("click", () => editCard(card));
+  tpl.querySelector('[data-action="edit"]').addEventListener("click", () => openCardModal(card));
   tpl.querySelector('[data-action="delete"]').addEventListener("click", async () => {
     if (!confirm("Delete card?")) return;
     await api(`/api/cards/${card.id}`, { method: "DELETE" });
@@ -105,23 +108,25 @@ function renderCard(card) {
   return tpl;
 }
 
-async function editCard(card) {
-  const title = prompt("Card title", card.title);
-  if (title === null) return;
-  const notes = prompt("Card notes", card.notes || "") ?? "";
-  const lane = prompt(`Lane: ${state.lanes.join(", ")}`, card.lane);
-  if (lane === null) return;
+function populateLaneSelect(selected = "Inbox") {
+  const sel = el.cardForm.elements.lane;
+  sel.innerHTML = "";
+  state.lanes.forEach((lane) => {
+    const opt = document.createElement("option");
+    opt.value = lane;
+    opt.textContent = lane;
+    if (lane === selected) opt.selected = true;
+    sel.appendChild(opt);
+  });
+}
 
-  try {
-    const updated = await api(`/api/cards/${card.id}`, {
-      method: "PATCH",
-      body: JSON.stringify({ title, notes, lane })
-    });
-    state.cards = state.cards.map((c) => (c.id === card.id ? updated : c));
-    render();
-  } catch (e) {
-    alert(e.message);
-  }
+function openCardModal(card = null) {
+  el.cardForm.reset();
+  el.cardForm.elements.id.value = card?.id || "";
+  el.cardForm.elements.title.value = card?.title || "";
+  el.cardForm.elements.notes.value = card?.notes || "";
+  populateLaneSelect(card?.lane || "Inbox");
+  el.cardModal.showModal();
 }
 
 async function moveCard(cardId, lane) {
@@ -143,27 +148,45 @@ async function moveCard(cardId, lane) {
   }
 }
 
-document.getElementById("newCardBtn").addEventListener("click", async () => {
-  const title = prompt("Card title");
-  if (!title) return;
-  const notes = prompt("Notes (optional)") || "";
-  const lane = prompt(`Lane (default Inbox): ${state.lanes.join(", ")}`, "Inbox") || "Inbox";
-  if (lane === "Today" && todayCount() >= state.todayCap) {
-    alert(`Today is full (${state.todayCap}).`);
-    return;
+document.getElementById("newCardBtn").addEventListener("click", () => openCardModal());
+
+el.cardForm.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const id = el.cardForm.elements.id.value;
+  const title = el.cardForm.elements.title.value.trim();
+  const notes = el.cardForm.elements.notes.value.trim();
+  const lane = el.cardForm.elements.lane.value;
+
+  if (!title) return alert("Title required");
+  if (lane === "Today") {
+    const current = id ? state.cards.find(c => c.id === id)?.lane : null;
+    if (current !== "Today" && todayCount() >= state.todayCap) {
+      return alert(`Today is full (${state.todayCap}).`);
+    }
   }
 
   try {
-    const card = await api("/api/cards", {
-      method: "POST",
-      body: JSON.stringify({ title, notes, lane })
-    });
-    state.cards.push(card);
+    if (id) {
+      const updated = await api(`/api/cards/${id}`, {
+        method: "PATCH",
+        body: JSON.stringify({ title, notes, lane })
+      });
+      state.cards = state.cards.map((c) => (c.id === id ? updated : c));
+    } else {
+      const created = await api("/api/cards", {
+        method: "POST",
+        body: JSON.stringify({ title, notes, lane })
+      });
+      state.cards.push(created);
+    }
+    el.cardModal.close();
     render();
-  } catch (e) {
-    alert(e.message);
+  } catch (err) {
+    alert(err.message);
   }
 });
+
+el.cancelCard.addEventListener("click", () => el.cardModal.close());
 
 el.blockForm.addEventListener("submit", async (e) => {
   e.preventDefault();

@@ -75,6 +75,21 @@
       </article>
     </template>
 
+    <dialog id="cardModal" class="modal">
+      <form id="cardForm" class="card form-grid" method="dialog">
+        <input type="hidden" name="id" />
+        <label class="full">Title <input name="title" required /></label>
+        <label class="full">Lane
+          <select name="lane"></select>
+        </label>
+        <label class="full">Notes <textarea name="notes" rows="3"></textarea></label>
+        <div class="actions full">
+          <button type="submit">Save card</button>
+          <button type="button" id="cancelCard">Cancel</button>
+        </div>
+      </form>
+    </dialog>
+
     <script type="module" src="/app.js"></script>
   </body>
 </html>
