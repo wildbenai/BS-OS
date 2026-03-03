@@ -7,10 +7,12 @@
     "start": "node src/operator.mjs",
     "run-task": "node src/operator.mjs --task",
     "run-hybrid": "node src/hybrid_runner.mjs",
+    "dashboard-harness": "node src/dashboard_harness.mjs",
     "install-browser": "playwright install chromium"
   },
   "dependencies": {
     "playwright": "^1.54.2",
-    "yaml": "^2.8.1"
+    "yaml": "^2.8.1",
+    "@browserbasehq/stagehand": "^3.1.0"
   }
 }
