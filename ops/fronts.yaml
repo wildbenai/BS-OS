@@ -35,6 +35,24 @@ fronts:
     next_checkpoint: "weekly eval benchmark"
     kill_criteria: "Regression on retrieval quality metrics"
 
+  - id: browser-operator-v2
+    owner: skippy
+    state: queued
+    priority: medium
+    objective: Define and implement a unified browser operator plan (native browser tool + web-operator + verification loop) for reliable dashboard and web task execution.
+    health: green
+    next_checkpoint: "kickoff after current Decision OS build phase"
+    kill_criteria: "No measurable reliability gain after 1 week of controlled rollout"
+
+  - id: decision-os-segregation
+    owner: skippy
+    state: build
+    priority: high
+    objective: Migrate Decision OS work out of sailing-dashboard into standalone `decision-os` project and ship usable Board/Calendar/Review UI there.
+    health: yellow
+    next_checkpoint: "project scaffold complete; migration + usable UI next"
+    kill_criteria: "Decision OS remains mixed into sailing-dashboard beyond migration window"
+
 policies:
   wip_limits:
     build: 3
