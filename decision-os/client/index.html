@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Decision OS</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <h1>Decision OS</h1>
+      <div id="todayBadge" class="badge">Today 0/5</div>
+    </header>
+
+    <nav class="tabs">
+      <button data-tab="board" class="tab active">Board</button>
+      <button data-tab="calendar" class="tab">Calendar</button>
+      <button data-tab="review" class="tab">Review</button>
+    </nav>
+
+    <main>
+      <section id="board" class="panel active">
+        <div class="toolbar">
+          <button id="newCardBtn">+ New card</button>
+        </div>
+        <div id="boardLanes" class="board"></div>
+      </section>
+
+      <section id="calendar" class="panel">
+        <form id="blockForm" class="card form-grid">
+          <input type="hidden" name="id" />
+          <label>Title <input name="title" required /></label>
+          <label>Date <input name="date" type="date" required /></label>
+          <label>Start <input name="start" type="time" required /></label>
+          <label>End <input name="end" type="time" required /></label>
+          <label class="full">Notes <textarea name="notes" rows="2"></textarea></label>
+          <div class="actions full">
+            <button type="submit">Save block</button>
+            <button type="button" id="resetBlock">Reset</button>
+          </div>
+        </form>
+        <div id="blockList" class="stack"></div>
+      </section>
+
+      <section id="review" class="panel">
+        <div class="review-grid">
+          <div class="card">
+            <h3>Emoji check-in</h3>
+            <div class="inline" id="emojiControls"></div>
+          </div>
+          <div class="card">
+            <h3>Yes / No</h3>
+            <div class="inline" id="yesNoControls"></div>
+          </div>
+          <div class="card">
+            <h3>1–5 score</h3>
+            <div class="inline" id="scoreControls"></div>
+          </div>
+        </div>
+        <div class="card feedback-note">
+          <label>Optional note <input id="feedbackNote" placeholder="What influenced this?" /></label>
+        </div>
+        <div id="feedbackList" class="stack"></div>
+      </section>
+    </main>
+
+    <template id="cardTemplate">
+      <article class="task-card" draggable="true">
+        <h4></h4>
+        <p></p>
+        <div class="mini-actions">
+          <button data-action="edit">Edit</button>
+          <button data-action="delete" class="danger">Delete</button>
+        </div>
+      </article>
+    </template>
+
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>

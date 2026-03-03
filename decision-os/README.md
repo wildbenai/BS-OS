@@ -1,16 +1,47 @@
-# Decision OS (separate project)
+# Decision OS
 
-Purpose: standalone personal operating system for decisions, tasks, calendar/time planning, and feedback learning loops.
+Standalone personal operating system for decisions, task flow, planning blocks, and feedback loops.
 
-This is intentionally segregated from `sailing-dashboard`.
+> Segregated from `sailing-dashboard` by design.
 
-## Scope
-- Board (Trello-style lanes + cards)
-- Internal calendar/time blocks
-- Decision capture + prediction + outcomes
-- Feedback capture (emoji / yes-no / 1-5)
-- Integrations (Slack, Motion, email draft linkage)
+## What ships in this v0
 
-## Status
-- Project scaffold created.
-- Next: migrate Phase A/B artifacts out of sailing-dashboard into this project and ship usable UI.
+- **Board tab**
+  - Lanes: Inbox / This Week / Today / Doing / Waiting / Delegated / Done
+  - Create, move (drag/drop), edit, delete cards
+  - **Today cap = 5** enforced in both UI and API
+- **Calendar tab**
+  - Simple planning block CRUD (create/edit/delete)
+- **Review tab**
+  - Feedback capture controls: emoji, yes/no, 1-5 score
+  - Recent feedback list
+- **Local persistence**
+  - JSON store at `data/store.json`
+
+## Run
+
+```bash
+cd /home/ubuntu/.openclaw/workspace/decision-os
+npm install
+npm start
+```
+
+Open: `http://localhost:3000`
+
+## Dev mode
+
+```bash
+npm run dev
+```
+
+## API summary
+
+- `GET /api/meta`
+- `GET/POST/PATCH/DELETE /api/cards`
+- `GET/POST/PATCH/DELETE /api/blocks`
+- `GET/POST /api/feedback`
+
+## Docs
+
+- `docs/browser-operator-v2-decision-matrix.md`
+- `docs/browser-operator-v2-starter-harness.md`
