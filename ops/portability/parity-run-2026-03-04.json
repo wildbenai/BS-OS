@@ -1,0 +1,27 @@
+{
+  "meta": {
+    "lanes": [
+      "Inbox",
+      "This Week",
+      "Today",
+      "Doing",
+      "Waiting",
+      "Delegated",
+      "Done"
+    ],
+    "todayCap": 5,
+    "todayCount": 1
+  },
+  "counts": {
+    "cards": 4,
+    "blocks": 1,
+    "feedback": 5
+  },
+  "todayCreateStatuses": [
+    201,
+    201,
+    201,
+    201,
+    409
+  ]
+}
