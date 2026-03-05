@@ -1,10 +1,25 @@
-# Local secrets
-integrations/gmail/credentials.json
-integrations/gmail/token.json
-integrations/gmail/style_profile.md
-integrations/gmail/.venv/
-integrations/gmail/__pycache__/
-rag/.db_password
-rag/.venv/
-rag/**/__pycache__/
-*.pyc
+# Runtime logs and temp
+logs/
+*.log
+
+# OpenClaw local runtime artifacts
+.openclaw/
+.clawhub/
+
+# Browser operator local profiles/state
+web-operator/.profile/
+web-operator/.profile_fresh/
+web-operator/logs/
+
+# Decision OS runtime artifacts
+decision-os/exports/
+decision-os/reports/*.png
+
+# QA screenshots and transient captures
+reports/*.png
+
+# Local generated cache/state
+rag/state-snapshot.json
+memory/archive.log
+memory/phaseb.log
+memory/phaseb-cron.log
