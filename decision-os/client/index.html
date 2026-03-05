@@ -10,6 +10,7 @@
     <header class="topbar">
       <h1>Decision OS</h1>
       <div class="topbar-actions">
+        <div id="identityBadge" class="badge muted">as owner</div>
         <div id="todayBadge" class="badge">Today 0/5</div>
         <label class="inline-setting">Default Review
           <select id="defaultReviewMode"></select>
@@ -21,6 +22,8 @@
       <button data-tab="board" class="tab active">Board</button>
       <button data-tab="calendar" class="tab">Calendar</button>
       <button data-tab="review" class="tab">Review Queue</button>
+      <button data-tab="planning" class="tab">Planning Intel</button>
+      <button data-tab="group" class="tab">Group + Access</button>
     </nav>
 
     <main>
@@ -38,24 +41,75 @@
           <label>Date <input name="date" type="date" required /></label>
           <label>Start <input name="start" type="time" required /></label>
           <label>End <input name="end" type="time" required /></label>
+          <label>Linked Task ID <input name="linkedCardId" placeholder="optional card id" /></label>
           <label class="full">Notes <textarea name="notes" rows="2"></textarea></label>
           <div class="actions full">
             <button type="submit">Save block</button>
             <button type="button" id="resetBlock">Reset</button>
+            <button type="button" id="importGoogle">Import Google (read-only)</button>
           </div>
         </form>
+
         <div class="calendar-toolbar">
           <button id="calendarPrev">←</button>
           <h3 id="calendarLabel"></h3>
           <button id="calendarNext">→</button>
+          <div class="segmented">
+            <button id="viewMonth" class="active">Month</button>
+            <button id="viewWeek">Week</button>
+          </div>
         </div>
+
         <div id="calendarGrid" class="calendar-grid"></div>
+        <div id="weekGrid" class="week-grid hidden"></div>
       </section>
 
       <section id="review" class="panel">
         <div id="reviewQueue" class="stack"></div>
         <h3>Recent completed reviews</h3>
         <div id="reviewResults" class="stack"></div>
+      </section>
+
+      <section id="planning" class="panel">
+        <div class="card">
+          <div class="actions">
+            <button id="refreshConflicts">Refresh conflicts</button>
+            <button id="runNightBefore">Night-before pass</button>
+            <button id="refreshCouncil">Council summary hooks</button>
+          </div>
+        </div>
+        <h3>Conflict suggestions</h3>
+        <div id="conflictList" class="stack"></div>
+        <h3>Night-before suggestions</h3>
+        <div id="nightBeforeList" class="stack"></div>
+        <h3>Council planning summary</h3>
+        <div id="councilSummary" class="stack"></div>
+      </section>
+
+      <section id="group" class="panel">
+        <div class="card form-grid">
+          <label>Acting user ID <input id="actingUserId" placeholder="user_owner" /></label>
+          <label>Acting group ID <input id="actingGroupId" placeholder="group_family" /></label>
+          <div class="actions">
+            <button id="saveActor">Set actor</button>
+          </div>
+          <p class="full muted">Non-owner users are strict read-only on write endpoints.</p>
+        </div>
+        <div class="card form-grid" style="margin-top:.8rem;">
+          <label>Placeholder name <input id="placeholderName" placeholder="New placeholder member" /></label>
+          <label>Role
+            <select id="placeholderRole">
+              <option value="adult">adult</option>
+              <option value="member" selected>member</option>
+              <option value="child">child</option>
+            </select>
+          </label>
+          <div class="actions"><button id="createPlaceholder">Add placeholder member</button></div>
+        </div>
+        <h3>Users</h3>
+        <div id="usersList" class="stack"></div>
+        <h3>Memberships</h3>
+        <div id="membershipsList" class="stack"></div>
       </section>
     </main>
 
@@ -87,12 +141,21 @@
             <option value="emoji">Emoji</option>
           </select>
         </label>
+        <label>Prompt Template
+          <select name="reviewTemplateKey">
+            <option value="">Default template</option>
+            <option value="quick">quick</option>
+            <option value="reflect">reflect</option>
+            <option value="decision">decision</option>
+          </select>
+        </label>
         <label>Scheduled Date <input name="scheduledDate" type="date" /></label>
         <label>Start <input name="scheduledStart" type="time" /></label>
         <label>End <input name="scheduledEnd" type="time" /></label>
+        <label class="full">Decision context <input name="decisionContext" placeholder="Decision this task supports" /></label>
         <label class="full">Notes <textarea name="notes" rows="2"></textarea></label>
         <label class="full">Description <textarea name="description" rows="5"></textarea></label>
-        <label class="full">Review Prompt <input name="reviewPrompt" placeholder="What should you rate/review after completion?" /></label>
+        <label class="full">Review Prompt <input name="reviewPrompt" placeholder="Optional custom review prompt" /></label>
         <div class="actions full">
           <button type="submit">Save card</button>
           <button type="button" id="cancelCard">Cancel</button>

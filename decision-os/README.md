@@ -2,34 +2,48 @@
 
 Standalone personal operating system for decisions, task flow, planning blocks, and structured review loops.
 
-> Segregated from `sailing-dashboard` by design.
+> Segregated from `sailing-dashboard` by design. Runs on port **3100**.
 
 ## What ships now
 
-- **Board tab (Trello-grade card behavior)**
-  - Lanes: Inbox / This Week / Today / Doing / Waiting / Delegated / Done
-  - Card CRUD + drag/drop lane transitions
-  - **Today cap = 5** enforced in UI + API
-  - Card fields: title, notes, long-form description, optional scheduled date/time, review mode + review prompt
-  - Card detail modal includes:
-    - checklist with sub-tasks (add/toggle/delete)
-    - comments
-    - per-card activity log (create/edit/move/checklist/comment/review)
-- **Done → Review intercept**
-  - Moving a card to `Done` auto-creates a pending review queue item (one pending item per card)
-  - Review mode can be per-card (`yesno`, `score`, `emoji`) or inherited from global default
-  - Review prompts include card prompt + completed checklist prompts
-- **Review Queue tab**
-  - Shows completed tasks waiting for review (not generic freeform feedback)
-  - Each queue item renders controls based on configured review mode + optional note
-  - Submissions are saved as review results linked to card + timestamp
-- **Calendar tab (actual month grid)**
-  - Month grid view with prev/next navigation
-  - Overlays planning blocks and scheduled task cards by date/time
-  - Click an item to open detail (edit/delete blocks or jump to task detail)
-- **Local persistence**
-  - JSON store at `data/store.json`
-  - Safe backward-compatible normalization on load for older store versions
+### Epic 1 — Multi-user groups + permissions
+- Persistent `users`, `groups`, `memberships` model in `data/store.json`.
+- Strict default permissions: **owner can write**, non-owner roles (`adult/member/child`) are read-only.
+- Role enforcement on all write APIs (cards, blocks, settings, reviews, placeholder creation, planner actions).
+- Placeholder member support (no outbound invites/messages):
+  - `POST /api/access/placeholders`.
+- Runtime actor switching in UI (Group + Access tab) via `x-user-id`, `x-group-id` headers.
+
+### Epic 2 — Calendar week+month UX
+- Month view: dense day cells with overflow indicator (`+N more`).
+- Week view: detailed slot grid (07:00–20:00) with task/block overlays.
+- Click any item to open linked task/block details.
+- Blocks support `linkedCardId` and `source/sourceId` labels.
+
+### Epic 3 — Review-linked completion hardening
+- Robust Done→Review intercept:
+  - card create in `Done` queues review
+  - card move to `Done` queues review
+  - card edits while staying `Done` keep review queue robust
+- Per-task review defaults:
+  - `reviewMode`
+  - `reviewTemplateKey`
+  - `reviewPrompt` override
+- Prompt templates in settings (`quick`, `reflect`, `decision`) + configurable default template key.
+- Review queue UX improved with template visibility and richer history panel.
+
+### Epic 4 — Google read-first adapter scaffold (safe)
+- Adapter config placeholders under `settings.googleAdapter`.
+- Import pathway: `POST /api/integrations/google/import`.
+- Source-labeled imported blocks (`source: google` by default).
+- Safe fallback mock import when credentials are missing or `mockMode` enabled.
+- Write-back hard-disabled (`writeEnabled: false`).
+
+### Should/Killer items implemented
+- Conflict detection suggestions: `GET /api/insights/conflicts`.
+- Night-before planner pass: `POST /api/planner/night-before`.
+- Decision-linked calendar context via `card.decisionContext` and calendar details.
+- Council-assisted planning summary hooks: `GET /api/planner/council-summary`.
 
 ## Run
 
@@ -50,6 +64,8 @@ npm run dev
 ## API summary
 
 - `GET /api/meta`
+- `GET /api/access`
+- `POST /api/access/placeholders`
 - `PATCH /api/settings`
 - `GET/POST/PATCH/DELETE /api/cards`
 - `POST /api/cards/:id/comments`
@@ -60,17 +76,17 @@ npm run dev
 - `GET /api/review/queue`
 - `POST /api/review/respond`
 - `GET /api/review/results`
+- `GET /api/insights/conflicts`
+- `POST /api/planner/night-before`
+- `GET /api/planner/council-summary`
+- `POST /api/integrations/google/import`
 
-## Data model additions
+## Access control headers
 
-`data/store.json` now includes:
-- `settings.defaultReviewMode`
-- `reviewQueue[]`
-- `reviewResults[]`
-- `activity[]`
-- enriched `cards[]` with `description`, `comments[]`, `checklist[]`, scheduling + review fields
+All API calls support:
+- `x-user-id`
+- `x-group-id`
 
-## Docs
+If omitted, server falls back to default owner in default group.
 
-- `docs/browser-operator-v2-decision-matrix.md`
-- `docs/browser-operator-v2-starter-harness.md`
+Non-owner members are read-only by default.
