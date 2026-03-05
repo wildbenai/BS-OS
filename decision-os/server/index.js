@@ -82,6 +82,8 @@ function normalizeCard(card) {
     reviewTemplateKey: String(card.reviewTemplateKey || "").trim() || null,
     reviewRequired: card.reviewRequired !== undefined ? Boolean(card.reviewRequired) : true,
     decisionContext: String(card.decisionContext || "").trim(),
+    ownerUserId: String(card.ownerUserId || "").trim(),
+    taskStatus: String(card.taskStatus || (card.lane === "Done" ? "done" : "todo")).trim(),
     scheduledDate: card.scheduledDate ? String(card.scheduledDate) : "",
     scheduledStart: card.scheduledStart ? String(card.scheduledStart) : "",
     scheduledEnd: card.scheduledEnd ? String(card.scheduledEnd) : "",
@@ -117,6 +119,8 @@ function normalizeBlock(block) {
     source: String(block.source || "local").trim() || "local",
     sourceId: String(block.sourceId || "").trim(),
     linkedCardId: String(block.linkedCardId || "").trim(),
+    ownerUserId: String(block.ownerUserId || "").trim(),
+    eventType: String(block.eventType || "family").trim(),
     createdAt: block.createdAt || new Date().toISOString()
   };
 }
@@ -299,12 +303,14 @@ function detectConflicts(store) {
       const bE = parseTimeMinutes(b.end);
       if ([aS, aE, bS, bE].some((x) => x === null)) continue;
       if (aS < bE && bS < aE) {
+        const moveTarget = b.kind === "task" ? b : a;
         conflicts.push({
           id: id("conf"),
           date: a.date,
           a,
           b,
-          suggestion: `Move \"${b.title}\" after ${a.end} or before ${a.start} on ${a.date}.`
+          severity: "overlap",
+          suggestion: `Move \"${moveTarget.title}\" to ${a.end}-${b.start > a.end ? b.start : "later"}, or convert one item to flexible window.`
         });
       }
     }
