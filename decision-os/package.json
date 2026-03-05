@@ -7,7 +7,8 @@
     "start": "PORT=3100 node server/index.js",
     "dev": "PORT=3100 node --watch server/index.js",
     "export": "node scripts/export_store.js",
-    "import": "node scripts/import_store.js"
+    "import": "node scripts/import_store.js",
+    "test:smoke": "node tests/smoke.mjs"
   },
   "dependencies": {
     "express": "^4.19.2"

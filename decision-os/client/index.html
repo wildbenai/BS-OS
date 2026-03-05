@@ -89,17 +89,23 @@
           <button id="calendarPrev">←</button>
           <h3 id="calendarLabel"></h3>
           <button id="calendarNext">→</button>
-          <div class="segmented">
-            <button id="viewMonth" class="active">Month</button>
-            <button id="viewWeek">Week</button>
+          <div class="segmented" role="tablist" aria-label="Calendar views">
+            <button id="viewMonth" class="active" aria-label="Month view">Month</button>
+            <button id="viewWeek" aria-label="Week view">Week</button>
+            <button id="viewDay" aria-label="Day agenda view">Day</button>
           </div>
         </div>
 
         <div id="calendarGrid" class="calendar-grid"></div>
         <div id="weekGrid" class="week-grid hidden"></div>
+        <div id="dayAgenda" class="stack hidden"></div>
       </section>
 
       <section id="review" class="panel">
+        <div class="actions" style="margin-bottom:.6rem;">
+          <button id="reviewBatchToggle" aria-label="Toggle review batch mode">Batch mode</button>
+          <button id="reviewBatchApply" aria-label="Apply batched review responses">Apply queued</button>
+        </div>
         <div id="reviewQueue" class="stack"></div>
         <h3>Recent completed reviews</h3>
         <div id="reviewResults" class="stack"></div>

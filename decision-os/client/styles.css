@@ -43,6 +43,7 @@ button {
   border-radius: 10px; padding: .46rem .74rem; cursor: pointer;
 }
 button:hover { border-color: var(--accent); }
+button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible { outline: 2px solid #9ff3ea; outline-offset: 1px; }
 button:disabled { opacity: .45; cursor: not-allowed; }
 .board {
   display:grid; gap:.75rem;
@@ -112,9 +113,17 @@ input, textarea, select {
 .week-head div { color: var(--muted); font-size: .8rem; text-align: center; }
 .hour-label { font-size: .75rem; color: var(--muted); text-align: right; padding-right: .3rem; }
 .week-slot { min-height: 48px; background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: .2rem; display: flex; flex-direction: column; gap: .2rem; }
+.week-slot.slot-selecting { background: #204955; border-color: #67d6c7; }
 .week-chip { font-size: .68rem; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.week-chip.block { background: #273f62; }
-.week-chip.task { background: #1f5349; }
+.week-chip.block { background: #2e4f7d; }
+.week-chip.task { background: #276457; }
+
+.timeline { position: relative; height: 40px; background: #111f36; border: 1px solid var(--border); border-radius: 8px; }
+.timeline-item { position: absolute; top: 6px; height: 28px; font-size: .7rem; border-radius: 7px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.timeline-item.block { background: #2b4e7a; }
+.timeline-item.task { background: #1f6d58; }
+.review-focus { border-color: #6ce2d5; box-shadow: 0 0 0 1px #6ce2d5 inset; }
+.feedback-item.queued { border-color: #f0cf68; }
 
 .status-chip { border-radius: 999px; font-size: .65rem; padding: .16rem .44rem; border: 1px solid transparent; }
 .status-todo { background: #2b405f; border-color: #3f5d88; }

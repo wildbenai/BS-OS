@@ -3,167 +3,53 @@ const state = {
   todayCap: 5,
   reviewModes: ["yesno", "score", "emoji"],
   defaultReviewMode: "score",
-  reviewPromptTemplates: {},
-  defaultReviewPromptTemplate: "quick",
-  cards: [],
-  blocks: [],
-  reviewQueue: [],
-  reviewResults: [],
-  calendarDate: new Date(),
-  calendarView: "month",
-  activeCardId: null,
-  identity: null,
-  users: [],
-  memberships: [],
-  conflicts: [],
-  actor: {
-    userId: localStorage.getItem("decisionos.userId") || "user_owner",
-    groupId: localStorage.getItem("decisionos.groupId") || "group_family"
-  }
+  cards: [], blocks: [], reviewQueue: [], reviewResults: [],
+  calendarDate: new Date(), calendarView: "month",
+  identity: null, users: [], memberships: [], conflicts: [],
+  reviewBatchMode: false, reviewCursor: 0,
+  actor: { userId: localStorage.getItem("decisionos.userId") || "user_owner", groupId: localStorage.getItem("decisionos.groupId") || "group_family" }
 };
 
-const el = {
-  board: document.getElementById("boardLanes"),
-  todayBadge: document.getElementById("todayBadge"),
-  identityBadge: document.getElementById("identityBadge"),
-  cardModal: document.getElementById("cardModal"),
-  cardForm: document.getElementById("cardForm"),
-  cancelCard: document.getElementById("cancelCard"),
-  detailModal: document.getElementById("detailModal"),
-  detailBody: document.getElementById("detailBody"),
-  closeDetail: document.getElementById("closeDetail"),
-  blockForm: document.getElementById("blockForm"),
-  resetBlock: document.getElementById("resetBlock"),
-  importGoogle: document.getElementById("importGoogle"),
-  calendarLabel: document.getElementById("calendarLabel"),
-  calendarGrid: document.getElementById("calendarGrid"),
-  weekGrid: document.getElementById("weekGrid"),
-  calendarPrev: document.getElementById("calendarPrev"),
-  calendarNext: document.getElementById("calendarNext"),
-  viewMonth: document.getElementById("viewMonth"),
-  viewWeek: document.getElementById("viewWeek"),
-  calendarItemModal: document.getElementById("calendarItemModal"),
-  calendarItemBody: document.getElementById("calendarItemBody"),
-  closeCalendarItem: document.getElementById("closeCalendarItem"),
-  reviewQueue: document.getElementById("reviewQueue"),
-  reviewResults: document.getElementById("reviewResults"),
-  defaultReviewMode: document.getElementById("defaultReviewMode"),
-  conflictList: document.getElementById("conflictList"),
-  nightBeforeList: document.getElementById("nightBeforeList"),
-  councilSummary: document.getElementById("councilSummary"),
-  refreshConflicts: document.getElementById("refreshConflicts"),
-  runNightBefore: document.getElementById("runNightBefore"),
-  refreshCouncil: document.getElementById("refreshCouncil"),
-  actingUserId: document.getElementById("actingUserId"),
-  actingGroupId: document.getElementById("actingGroupId"),
-  saveActor: document.getElementById("saveActor"),
-  usersList: document.getElementById("usersList"),
-  membershipsList: document.getElementById("membershipsList"),
-  placeholderName: document.getElementById("placeholderName"),
-  placeholderRole: document.getElementById("placeholderRole"),
-  createPlaceholder: document.getElementById("createPlaceholder"),
-  todayCommand: document.getElementById("todayCommand"),
-  quickAddEvent: document.getElementById("quickAddEvent"),
-  quickAddTask: document.getElementById("quickAddTask"),
-  recurrenceFreq: document.getElementById("recurrenceFreq"),
-  recurrenceCountWrap: document.getElementById("recurrenceCountWrap"),
-  recurrenceCount: document.getElementById("recurrenceCount"),
-  cardOwnerUserId: document.getElementById("cardOwnerUserId"),
-  blockOwnerUserId: document.getElementById("blockOwnerUserId")
-};
+const el = Object.fromEntries(["boardLanes","todayBadge","identityBadge","cardModal","cardForm","cancelCard","detailModal","detailBody","closeDetail","blockForm","resetBlock","importGoogle","calendarLabel","calendarGrid","weekGrid","dayAgenda","calendarPrev","calendarNext","viewMonth","viewWeek","viewDay","calendarItemModal","calendarItemBody","closeCalendarItem","reviewQueue","reviewResults","defaultReviewMode","conflictList","nightBeforeList","councilSummary","refreshConflicts","runNightBefore","refreshCouncil","actingUserId","actingGroupId","saveActor","usersList","membershipsList","placeholderName","placeholderRole","createPlaceholder","todayCommand","quickAddEvent","quickAddTask","recurrenceFreq","recurrenceCountWrap","cardOwnerUserId","blockOwnerUserId","reviewBatchToggle","reviewBatchApply"].map((id) => [camel(id), document.getElementById(id)]));
+function camel(s){return s.replace(/-([a-z])/g,(_,c)=>c.toUpperCase())}
 
 const modeLabels = { yesno: "Yes / No", score: "1-5", emoji: "Emoji" };
 const statusLabels = { todo: "To do", inprogress: "In progress", blocked: "Blocked", done: "Done" };
 
 async function api(url, options = {}) {
-  const res = await fetch(url, {
-    headers: {
-      "Content-Type": "application/json",
-      "x-user-id": state.actor.userId,
-      "x-group-id": state.actor.groupId,
-      ...(options.headers || {})
-    },
-    ...options
-  });
-
+  const res = await fetch(url, { headers: { "Content-Type": "application/json", "x-user-id": state.actor.userId, "x-group-id": state.actor.groupId, ...(options.headers || {}) }, ...options });
   if (!res.ok) {
     let err = "Request failed";
-    try {
-      const json = await res.json();
-      err = json.error || err;
-    } catch {}
+    try { err = (await res.json()).error || err; } catch {}
     throw new Error(err);
   }
-
-  if (res.status === 204) return null;
-  return res.json();
+  return res.status === 204 ? null : res.json();
 }
 
 async function loadAll() {
   const [meta, cards, blocks, reviewQueue, reviewResults, access] = await Promise.all([
-    api("/api/meta"),
-    api("/api/cards"),
-    api("/api/blocks"),
-    api("/api/review/queue"),
-    api("/api/review/results?limit=20"),
-    api("/api/access")
+    api("/api/meta"), api("/api/cards"), api("/api/blocks"), api("/api/review/queue"), api("/api/review/results?limit=20"), api("/api/access")
   ]);
-
-  Object.assign(state, {
-    lanes: meta.lanes,
-    todayCap: meta.todayCap,
-    reviewModes: meta.reviewModes,
-    defaultReviewMode: meta.defaultReviewMode,
-    reviewPromptTemplates: meta.reviewPromptTemplates || {},
-    defaultReviewPromptTemplate: meta.defaultReviewPromptTemplate,
-    identity: meta.identity,
-    cards,
-    blocks,
-    reviewQueue,
-    reviewResults,
-    users: access.users,
-    memberships: access.memberships
-  });
-
+  Object.assign(state, { lanes: meta.lanes, todayCap: meta.todayCap, reviewModes: meta.reviewModes, defaultReviewMode: meta.defaultReviewMode, identity: meta.identity, cards, blocks, reviewQueue, reviewResults, users: access.users, memberships: access.memberships });
   render();
 }
+
+function isOwner() { return state.identity?.role === "owner"; }
+function userDisplay(id) { return state.users.find((u) => u.id === id)?.displayName || id || "Unassigned"; }
+function memberClass(id) { return `member-${(id || "none").toLowerCase().replace(/[^a-z0-9]/g, "-")}`; }
+function escapeHtml(v) { return String(v || "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#039;"); }
+function todayCount() { return state.cards.filter((c) => c.lane === "Today").length; }
 
 function render() {
   el.todayBadge.textContent = `Today ${todayCount()}/${state.todayCap}`;
   el.identityBadge.textContent = `as ${state.identity?.role || "member"} · ${state.actor.userId}`;
-  hydrateOwnerSelects();
-  renderDefaultReviewMode();
-  renderBoard();
-  renderCalendar();
-  renderReview();
-  renderGroupAccess();
-  renderTodayCommand();
-}
-
-function todayCount() {
-  return state.cards.filter((c) => c.lane === "Today").length;
-}
-
-function isOwner() {
-  return state.identity?.role === "owner";
-}
-
-function userDisplay(id) {
-  return state.users.find((u) => u.id === id)?.displayName || id || "Unassigned";
-}
-
-function memberClass(id) {
-  return `member-${(id || "none").toLowerCase().replace(/[^a-z0-9]/g, "-")}`;
+  hydrateOwnerSelects(); renderDefaultReviewMode(); renderBoard(); renderCalendar(); renderReview(); renderGroupAccess(); renderTodayCommand();
 }
 
 function renderDefaultReviewMode() {
   el.defaultReviewMode.innerHTML = "";
   state.reviewModes.forEach((mode) => {
-    const opt = document.createElement("option");
-    opt.value = mode;
-    opt.textContent = modeLabels[mode] || mode;
-    if (mode === state.defaultReviewMode) opt.selected = true;
-    el.defaultReviewMode.appendChild(opt);
+    const opt = document.createElement("option"); opt.value = mode; opt.textContent = modeLabels[mode] || mode; if (mode === state.defaultReviewMode) opt.selected = true; el.defaultReviewMode.appendChild(opt);
   });
   el.defaultReviewMode.disabled = !isOwner();
 }
@@ -173,782 +59,302 @@ function hydrateOwnerSelects() {
     if (!select) return;
     const current = select.value;
     select.innerHTML = `<option value="">Unassigned</option>`;
-    state.users.forEach((u) => {
-      const opt = document.createElement("option");
-      opt.value = u.id;
-      opt.textContent = `${u.displayName}${u.isPlaceholder ? " (placeholder)" : ""}`;
-      select.appendChild(opt);
-    });
+    state.users.forEach((u) => { const opt = document.createElement("option"); opt.value = u.id; opt.textContent = `${u.displayName}${u.isPlaceholder ? " (placeholder)" : ""}`; select.appendChild(opt); });
     if (current) select.value = current;
   });
 }
 
 el.defaultReviewMode.addEventListener("change", async () => {
-  try {
-    const settings = await api("/api/settings", {
-      method: "PATCH",
-      body: JSON.stringify({ defaultReviewMode: el.defaultReviewMode.value })
-    });
-    state.defaultReviewMode = settings.defaultReviewMode;
-  } catch (err) {
-    alert(err.message);
-  }
+  try { state.defaultReviewMode = (await api("/api/settings", { method: "PATCH", body: JSON.stringify({ defaultReviewMode: el.defaultReviewMode.value }) })).defaultReviewMode; } catch (err) { alert(err.message); }
 });
 
 function renderBoard() {
-  el.board.innerHTML = "";
+  el.boardLanes.innerHTML = "";
   for (const lane of state.lanes) {
-    const laneEl = document.createElement("section");
-    laneEl.className = "lane";
-    laneEl.dataset.lane = lane;
+    const laneEl = document.createElement("section"); laneEl.className = "lane"; laneEl.dataset.lane = lane;
     const cards = state.cards.filter((c) => c.lane === lane);
     laneEl.innerHTML = `<h3><span>${lane}</span><span class="muted">${cards.length}</span></h3><div class="lane-body"></div>`;
-    const body = laneEl.querySelector(".lane-body");
-    cards.forEach((card) => body.appendChild(renderCard(card)));
-
-    laneEl.addEventListener("dragover", (e) => {
-      if (!isOwner()) return;
-      e.preventDefault();
-      laneEl.classList.add("drop-target");
-    });
+    const body = laneEl.querySelector(".lane-body"); cards.forEach((card) => body.appendChild(renderCard(card)));
+    laneEl.addEventListener("dragover", (e) => { if (!isOwner()) return; e.preventDefault(); laneEl.classList.add("drop-target"); });
     laneEl.addEventListener("dragleave", () => laneEl.classList.remove("drop-target"));
-    laneEl.addEventListener("drop", async (e) => {
-      if (!isOwner()) return;
-      e.preventDefault();
-      laneEl.classList.remove("drop-target");
-      const cardId = e.dataTransfer.getData("text/plain");
-      await moveCard(cardId, lane);
-    });
-
-    el.board.appendChild(laneEl);
+    laneEl.addEventListener("drop", async (e) => { if (!isOwner()) return; e.preventDefault(); laneEl.classList.remove("drop-target"); await moveCard(e.dataTransfer.getData("text/plain"), lane); });
+    el.boardLanes.appendChild(laneEl);
   }
 }
 
 function renderCard(card) {
-  const tpl = document.getElementById("cardTemplate").content.firstElementChild.cloneNode(true);
-  tpl.dataset.id = card.id;
-
-  const titleEl = tpl.querySelector("h4");
-  titleEl.textContent = card.title;
-  titleEl.title = "Double-click to rename";
-
-  const done = (card.checklist || []).filter((x) => x.done).length;
-  const total = (card.checklist || []).length;
-  const sched = card.scheduledDate ? `${card.scheduledDate}${card.scheduledStart ? ` ${card.scheduledStart}` : ""}` : "No date";
-  tpl.querySelector(".card-sub").innerHTML = `${sched} · Checklist ${done}/${total} · <span class="pill ${memberClass(card.ownerUserId)}">${escapeHtml(userDisplay(card.ownerUserId))}</span>`;
+  const tpl = document.getElementById("cardTemplate").content.firstElementChild.cloneNode(true); tpl.dataset.id = card.id;
+  const titleEl = tpl.querySelector("h4"); titleEl.textContent = card.title; titleEl.setAttribute("aria-label", `Task ${card.title}`);
+  const done = (card.checklist || []).filter((x) => x.done).length; const total = (card.checklist || []).length;
+  tpl.querySelector(".card-sub").innerHTML = `${card.scheduledDate || "No date"} · Checklist ${done}/${total} · <span class="pill ${memberClass(card.ownerUserId)}">${escapeHtml(userDisplay(card.ownerUserId))}</span>`;
   tpl.querySelector(".desc").textContent = card.description || card.notes || "";
-
-  const status = card.taskStatus || (card.lane === "Done" ? "done" : "todo");
-  const chip = tpl.querySelector('[data-role="status"]');
-  chip.className = `status-chip status-${status}`;
-  chip.textContent = statusLabels[status] || "To do";
-
-  tpl.draggable = isOwner();
-  tpl.addEventListener("dragstart", (e) => e.dataTransfer.setData("text/plain", card.id));
-
-  titleEl.addEventListener("dblclick", () => {
-    if (!isOwner()) return;
-    titleEl.contentEditable = "true";
-    titleEl.focus();
-    document.execCommand("selectAll", false, null);
-  });
-
-  titleEl.addEventListener("blur", async () => {
-    if (titleEl.contentEditable !== "true") return;
-    titleEl.contentEditable = "false";
-    const next = titleEl.textContent.trim();
-    if (next && next !== card.title) {
-      await api(`/api/cards/${card.id}`, { method: "PATCH", body: JSON.stringify({ title: next }) });
-      await loadAll();
-    } else {
-      titleEl.textContent = card.title;
-    }
-  });
-
+  const status = card.taskStatus || (card.lane === "Done" ? "done" : "todo"); const chip = tpl.querySelector('[data-role="status"]'); chip.className = `status-chip status-${status}`; chip.textContent = statusLabels[status] || "To do";
+  tpl.draggable = isOwner(); tpl.addEventListener("dragstart", (e) => e.dataTransfer.setData("text/plain", card.id));
   tpl.querySelector('[data-action="open"]').addEventListener("click", () => openDetail(card.id));
   tpl.querySelector('[data-action="edit"]').addEventListener("click", () => openCardModal(card));
   tpl.querySelector('[data-action="quick-today"]').addEventListener("click", () => moveCard(card.id, "Today"));
   tpl.querySelector('[data-action="quick-done"]').addEventListener("click", () => moveCard(card.id, "Done"));
-  tpl.querySelector('[data-action="delete"]').addEventListener("click", async () => {
-    if (!isOwner()) return alert("Read-only role cannot delete.");
-    if (!confirm("Delete card?")) return;
-    await api(`/api/cards/${card.id}`, { method: "DELETE" });
-    await loadAll();
-  });
-
-  if (!isOwner()) {
-    tpl.querySelectorAll("button").forEach((btn) => { btn.disabled = true; });
-  }
-
+  tpl.querySelector('[data-action="delete"]').addEventListener("click", async () => { if (!isOwner()) return; if (!confirm("Delete card?")) return; await api(`/api/cards/${card.id}`, { method: "DELETE" }); await loadAll(); });
+  if (!isOwner()) tpl.querySelectorAll("button").forEach((b) => b.disabled = true);
   return tpl;
 }
 
-function populateLaneSelect(selected = "Inbox") {
-  const sel = el.cardForm.elements.lane;
-  sel.innerHTML = "";
-  state.lanes.forEach((lane) => {
-    const opt = document.createElement("option");
-    opt.value = lane;
-    opt.textContent = lane;
-    if (lane === selected) opt.selected = true;
-    sel.appendChild(opt);
-  });
-}
-
 function openCardModal(card = null) {
-  if (!isOwner()) return alert("Read-only role cannot edit cards.");
-
+  if (!isOwner()) return;
   el.cardForm.reset();
-  el.cardForm.elements.id.value = card?.id || "";
-  el.cardForm.elements.title.value = card?.title || "";
-  el.cardForm.elements.notes.value = card?.notes || "";
-  el.cardForm.elements.description.value = card?.description || "";
-  el.cardForm.elements.reviewMode.value = card?.reviewMode || "";
-  el.cardForm.elements.reviewPrompt.value = card?.reviewPrompt || "";
-  el.cardForm.elements.reviewTemplateKey.value = card?.reviewTemplateKey || "";
-  el.cardForm.elements.scheduledDate.value = card?.scheduledDate || "";
-  el.cardForm.elements.scheduledStart.value = card?.scheduledStart || "";
-  el.cardForm.elements.scheduledEnd.value = card?.scheduledEnd || "";
-  el.cardForm.elements.decisionContext.value = card?.decisionContext || "";
-  el.cardForm.elements.taskStatus.value = card?.taskStatus || (card?.lane === "Done" ? "done" : "todo");
-  el.cardForm.elements.ownerUserId.value = card?.ownerUserId || "";
-  populateLaneSelect(card?.lane || "Inbox");
+  const f = el.cardForm.elements;
+  f.id.value = card?.id || ""; f.title.value = card?.title || ""; f.notes.value = card?.notes || ""; f.description.value = card?.description || "";
+  f.reviewMode.value = card?.reviewMode || ""; f.reviewPrompt.value = card?.reviewPrompt || ""; f.reviewTemplateKey.value = card?.reviewTemplateKey || "";
+  f.scheduledDate.value = card?.scheduledDate || ""; f.scheduledStart.value = card?.scheduledStart || ""; f.scheduledEnd.value = card?.scheduledEnd || "";
+  f.decisionContext.value = card?.decisionContext || ""; f.taskStatus.value = card?.taskStatus || (card?.lane === "Done" ? "done" : "todo"); f.ownerUserId.value = card?.ownerUserId || "";
+  f.lane.innerHTML = state.lanes.map((l) => `<option ${l === (card?.lane || "Inbox") ? "selected" : ""}>${l}</option>`).join("");
   el.cardModal.showModal();
 }
-
 document.getElementById("newCardBtn").addEventListener("click", () => openCardModal());
+el.cancelCard.addEventListener("click", () => el.cardModal.close());
 
 el.cardForm.addEventListener("submit", async (e) => {
   e.preventDefault();
-  const id = el.cardForm.elements.id.value;
-  const payload = {
-    title: el.cardForm.elements.title.value.trim(),
-    lane: el.cardForm.elements.lane.value,
-    notes: el.cardForm.elements.notes.value.trim(),
-    description: el.cardForm.elements.description.value.trim(),
-    reviewMode: el.cardForm.elements.reviewMode.value,
-    reviewPrompt: el.cardForm.elements.reviewPrompt.value.trim(),
-    reviewTemplateKey: el.cardForm.elements.reviewTemplateKey.value,
-    scheduledDate: el.cardForm.elements.scheduledDate.value,
-    scheduledStart: el.cardForm.elements.scheduledStart.value,
-    scheduledEnd: el.cardForm.elements.scheduledEnd.value,
-    decisionContext: el.cardForm.elements.decisionContext.value.trim(),
-    taskStatus: el.cardForm.elements.taskStatus.value,
-    ownerUserId: el.cardForm.elements.ownerUserId.value
-  };
-
+  const f = el.cardForm.elements;
+  const payload = { title: f.title.value.trim(), lane: f.lane.value, notes: f.notes.value.trim(), description: f.description.value.trim(), reviewMode: f.reviewMode.value, reviewPrompt: f.reviewPrompt.value.trim(), reviewTemplateKey: f.reviewTemplateKey.value, scheduledDate: f.scheduledDate.value, scheduledStart: f.scheduledStart.value, scheduledEnd: f.scheduledEnd.value, decisionContext: f.decisionContext.value.trim(), taskStatus: f.taskStatus.value, ownerUserId: f.ownerUserId.value };
   if (!payload.title) return alert("Title required");
-
   try {
-    if (id) {
-      await api(`/api/cards/${id}`, { method: "PATCH", body: JSON.stringify(payload) });
-    } else {
-      await api("/api/cards", { method: "POST", body: JSON.stringify(payload) });
-    }
-    await loadAll();
-    el.cardModal.close();
-  } catch (err) {
-    alert(err.message);
-  }
+    if (f.id.value) await api(`/api/cards/${f.id.value}`, { method: "PATCH", body: JSON.stringify(payload) });
+    else await api("/api/cards", { method: "POST", body: JSON.stringify(payload) });
+    el.cardModal.close(); await loadAll();
+  } catch (err) { alert(err.message); }
 });
-
-el.cancelCard.addEventListener("click", () => el.cardModal.close());
 
 async function moveCard(cardId, lane) {
   const card = state.cards.find((c) => c.id === cardId);
   if (!card || card.lane === lane || !isOwner()) return;
-  if (lane === "Today" && todayCount() >= state.todayCap) {
-    alert(`Today is full (${state.todayCap}). Move one out first.`);
-    return;
-  }
-
-  try {
-    await api(`/api/cards/${cardId}`, { method: "PATCH", body: JSON.stringify({ lane, taskStatus: lane === "Done" ? "done" : card.taskStatus || "todo" }) });
-    await loadAll();
-  } catch (e) {
-    alert(e.message);
-  }
+  try { await api(`/api/cards/${cardId}`, { method: "PATCH", body: JSON.stringify({ lane, taskStatus: lane === "Done" ? "done" : card.taskStatus || "todo" }) }); await loadAll(); }
+  catch (e) { alert(e.message); }
 }
 
 async function openDetail(cardId) {
-  state.activeCardId = cardId;
-  const card = state.cards.find((x) => x.id === cardId);
-  if (!card) return;
-  const activity = await api(`/api/activity?cardId=${cardId}&limit=100`);
-
-  const checklistItems = (card.checklist || []).map((item) => `
-    <label class="check-row">
-      <input type="checkbox" data-check-id="${item.id}" ${item.done ? "checked" : ""} ${!isOwner() ? "disabled" : ""}>
-      <span>${escapeHtml(item.text)}</span>
-      <button data-del-check="${item.id}" class="danger" type="button" ${!isOwner() ? "disabled" : ""}>x</button>
-    </label>
-  `).join("");
-
-  const comments = (card.comments || []).map((c) => `
-    <article class="feedback-item">
-      <div>${escapeHtml(c.text)}</div>
-      <div class="muted">${new Date(c.createdAt).toLocaleString()}</div>
-    </article>
-  `).join("");
-
-  const activityRows = activity.map((a) => `<article class="feedback-item"><strong>${escapeHtml(a.message)}</strong><div class="muted">${new Date(a.createdAt).toLocaleString()}</div></article>`).join("");
-
-  el.detailBody.innerHTML = `
-    <h3>${escapeHtml(card.title)}</h3>
-    <p class="muted">Lane: ${card.lane} · Status: ${statusLabels[card.taskStatus || "todo"]}</p>
-    <p class="muted">Owner: ${escapeHtml(userDisplay(card.ownerUserId))}</p>
-    <p>${escapeHtml(card.description || card.notes || "No description")}</p>
-    <p class="muted">Decision context: ${escapeHtml(card.decisionContext || "none")}</p>
-    <hr />
-    <h4>Checklist</h4>
-    <div class="stack">${checklistItems || '<p class="muted">No checklist items.</p>'}</div>
-    <form id="addChecklistForm" class="inline-form"><input name="text" placeholder="Add checklist item" ${!isOwner() ? "disabled" : ""}/><button ${!isOwner() ? "disabled" : ""}>Add</button></form>
-    <hr />
-    <h4>Comments</h4>
-    <div class="stack">${comments || '<p class="muted">No comments.</p>'}</div>
-    <form id="addCommentForm" class="inline-form"><input name="text" placeholder="Add comment" ${!isOwner() ? "disabled" : ""}/><button ${!isOwner() ? "disabled" : ""}>Add</button></form>
-    <hr />
-    <h4>Activity Log</h4>
-    <div class="stack">${activityRows || '<p class="muted">No activity yet.</p>'}</div>
-  `;
-
-  el.detailBody.querySelectorAll("[data-check-id]").forEach((box) => {
-    box.addEventListener("change", async () => {
-      await api(`/api/cards/${cardId}/checklist/${box.dataset.checkId}`, {
-        method: "PATCH",
-        body: JSON.stringify({ done: box.checked })
-      });
-      await loadAll();
-      openDetail(cardId);
-    });
-  });
-
-  el.detailBody.querySelectorAll("[data-del-check]").forEach((btn) => {
-    btn.addEventListener("click", async () => {
-      await api(`/api/cards/${cardId}/checklist/${btn.dataset.delCheck}`, { method: "DELETE" });
-      await loadAll();
-      openDetail(cardId);
-    });
-  });
-
-  el.detailBody.querySelector("#addChecklistForm").addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const text = e.target.elements.text.value.trim();
-    if (!text) return;
-    await api(`/api/cards/${cardId}/checklist`, { method: "POST", body: JSON.stringify({ text }) });
-    await loadAll();
-    openDetail(cardId);
-  });
-
-  el.detailBody.querySelector("#addCommentForm").addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const text = e.target.elements.text.value.trim();
-    if (!text) return;
-    await api(`/api/cards/${cardId}/comments`, { method: "POST", body: JSON.stringify({ text }) });
-    await loadAll();
-    openDetail(cardId);
-  });
-
+  const card = state.cards.find((x) => x.id === cardId); if (!card) return;
+  const activity = await api(`/api/activity?cardId=${cardId}&limit=30`);
+  el.detailBody.innerHTML = `<h3>${escapeHtml(card.title)}</h3><p class="muted">Lane: ${card.lane} · Status: ${statusLabels[card.taskStatus || "todo"]}</p><p>${escapeHtml(card.description || card.notes || "No description")}</p><h4>Activity</h4>${activity.map((a)=>`<article class="feedback-item">${escapeHtml(a.message)}</article>`).join("") || '<p class="muted">No activity</p>'}`;
   el.detailModal.showModal();
 }
-
 el.closeDetail.addEventListener("click", () => el.detailModal.close());
 
-function addDays(dateStr, days) {
-  const d = new Date(`${dateStr}T00:00:00`);
-  d.setDate(d.getDate() + days);
-  return d.toISOString().slice(0, 10);
-}
+function addDays(dateStr, days) { const d = new Date(`${dateStr}T00:00:00`); d.setDate(d.getDate() + days); return d.toISOString().slice(0, 10); }
+function addMonths(dateStr, months) { const d = new Date(`${dateStr}T00:00:00`); d.setMonth(d.getMonth() + months); return d.toISOString().slice(0, 10); }
+function toMin(v){const [h,m]=String(v||"00:00").split(":").map(Number); return h*60+m}
+function toTime(n){return `${String(Math.floor(n/60)).padStart(2,"0")}:${String(n%60).padStart(2,"0")}`}
 
-function addMonths(dateStr, months) {
-  const d = new Date(`${dateStr}T00:00:00`);
-  d.setMonth(d.getMonth() + months);
-  return d.toISOString().slice(0, 10);
-}
-
-el.recurrenceFreq.addEventListener("change", () => {
-  el.recurrenceCountWrap.classList.toggle("hidden", el.recurrenceFreq.value === "none");
-});
-
+el.recurrenceFreq.addEventListener("change", () => el.recurrenceCountWrap.classList.toggle("hidden", el.recurrenceFreq.value === "none"));
 el.blockForm.addEventListener("submit", async (e) => {
   e.preventDefault();
-  const fd = new FormData(el.blockForm);
-  const payload = Object.fromEntries(fd.entries());
-  const id = payload.id;
-  delete payload.id;
-
-  const recurrenceFreq = payload.recurrenceFreq;
-  const recurrenceCount = Number(payload.recurrenceCount || 1);
-  delete payload.recurrenceFreq;
-  delete payload.recurrenceCount;
-
+  const p = Object.fromEntries(new FormData(el.blockForm).entries()); const id = p.id; delete p.id;
+  p.recurrence = p.recurrenceFreq !== "none" ? { freq: p.recurrenceFreq, count: Number(p.recurrenceCount || 1), interval: 1 } : null;
+  delete p.recurrenceFreq; delete p.recurrenceCount;
   try {
-    if (id) {
-      await api(`/api/blocks/${id}`, { method: "PATCH", body: JSON.stringify(payload) });
-    } else {
-      const requests = [{ ...payload }];
-      if (recurrenceFreq !== "none") {
-        for (let i = 1; i < recurrenceCount; i++) {
-          const nextDate = recurrenceFreq === "daily"
-            ? addDays(payload.date, i)
-            : recurrenceFreq === "weekly"
-              ? addDays(payload.date, i * 7)
-              : addMonths(payload.date, i);
-          requests.push({ ...payload, date: nextDate, notes: `${payload.notes || ""}\n(repeat ${recurrenceFreq} #${i + 1})`.trim() });
-        }
-      }
-      await Promise.all(requests.map((req) => api("/api/blocks", { method: "POST", body: JSON.stringify(req) })));
-    }
-    el.blockForm.reset();
-    el.recurrenceCountWrap.classList.add("hidden");
-    await loadAll();
-  } catch (err) {
-    alert(err.message);
-  }
+    if (id) await api(`/api/blocks/${id}?scope=${p.scope || "single"}`, { method: "PATCH", body: JSON.stringify(p) });
+    else await api("/api/blocks", { method: "POST", body: JSON.stringify(p) });
+    el.blockForm.reset(); el.recurrenceCountWrap.classList.add("hidden"); await loadAll();
+  } catch (err) { alert(err.message); }
 });
+el.resetBlock.addEventListener("click", () => { el.blockForm.reset(); el.blockForm.elements.id.value = ""; el.recurrenceCountWrap.classList.add("hidden"); });
+el.importGoogle.addEventListener("click", async () => { try { await api("/api/integrations/google/import", { method: "POST", body: "{}" }); await loadAll(); } catch (e) { alert(e.message); } });
 
-el.resetBlock.addEventListener("click", () => {
-  el.blockForm.reset();
-  el.blockForm.elements.id.value = "";
-  el.recurrenceCountWrap.classList.add("hidden");
-});
-
-el.importGoogle.addEventListener("click", async () => {
-  try {
-    const result = await api("/api/integrations/google/import", { method: "POST", body: "{}" });
-    alert(`Imported ${result.imported} items (${result.mode}).`);
-    await loadAll();
-  } catch (e) {
-    alert(e.message);
-  }
-});
-
-function getWeekStart(d) {
-  const date = new Date(d);
-  const day = date.getDay();
-  date.setDate(date.getDate() - day);
-  date.setHours(0, 0, 0, 0);
-  return date;
-}
+function getWeekStart(d){const date=new Date(d); date.setDate(date.getDate()-date.getDay()); date.setHours(0,0,0,0); return date;}
 
 function renderCalendar() {
-  const y = state.calendarDate.getFullYear();
-  const m = state.calendarDate.getMonth();
-  if (state.calendarView === "month") {
-    el.calendarLabel.textContent = `${state.calendarDate.toLocaleString(undefined, { month: "long" })} ${y}`;
-    el.calendarGrid.classList.remove("hidden");
-    el.weekGrid.classList.add("hidden");
-    el.calendarGrid.innerHTML = "";
+  if (state.calendarView === "month") return renderMonth();
+  if (state.calendarView === "week") return renderWeek();
+  return renderDay();
+}
 
-    ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].forEach((d) => {
-      const h = document.createElement("div");
-      h.className = "calendar-head";
-      h.textContent = d;
-      el.calendarGrid.appendChild(h);
+function renderMonth() {
+  const y=state.calendarDate.getFullYear(), m=state.calendarDate.getMonth();
+  el.calendarLabel.textContent = `${state.calendarDate.toLocaleString(undefined,{month:"long"})} ${y}`;
+  el.calendarGrid.classList.remove("hidden"); el.weekGrid.classList.add("hidden"); el.dayAgenda.classList.add("hidden"); el.calendarGrid.innerHTML="";
+  ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].forEach((d)=>{const h=document.createElement("div"); h.className="calendar-head"; h.textContent=d; el.calendarGrid.appendChild(h);});
+  const first=new Date(y,m,1), offset=first.getDay(), last=new Date(y,m+1,0).getDate();
+  for(let i=0;i<offset;i++){const f=document.createElement("div"); f.className="calendar-cell muted"; el.calendarGrid.appendChild(f);}
+  for(let day=1;day<=last;day++){
+    const date=new Date(y,m,day); const key=date.toISOString().slice(0,10);
+    const items=[...state.blocks.filter((b)=>b.date===key).map((x)=>({type:"block",item:x})), ...state.cards.filter((c)=>c.scheduledDate===key).map((x)=>({type:"task",item:x}))].sort((a,b)=>(a.item.start||a.item.scheduledStart||"99:99").localeCompare(b.item.start||b.item.scheduledStart||"99:99"));
+    const cell=document.createElement("div"); cell.className="calendar-cell dense"; cell.innerHTML=`<div class="day-row"><div class="day-num">${day}</div>${isOwner()?`<button class="day-add" data-date="${key}">+</button>`:""}</div>`;
+    items.slice(0,4).forEach(({type,item})=>{const chip=document.createElement("button"); chip.className=`calendar-chip ${type} ${memberClass(item.ownerUserId)}`; chip.textContent=`${item.start||item.scheduledStart||""} ${item.title}`; chip.addEventListener("click",()=>openCalendarItem(type,item)); cell.appendChild(chip);});
+    el.calendarGrid.appendChild(cell);
+  }
+  document.querySelectorAll(".day-add").forEach((btn)=>btn.addEventListener("click",()=>quickAddEvent(btn.dataset.date)));
+}
+
+function renderWeek() {
+  const start=getWeekStart(state.calendarDate), end=new Date(start); end.setDate(start.getDate()+6);
+  el.calendarLabel.textContent = `Week of ${start.toISOString().slice(0,10)} → ${end.toISOString().slice(0,10)}`;
+  el.calendarGrid.classList.add("hidden"); el.weekGrid.classList.remove("hidden"); el.dayAgenda.classList.add("hidden"); el.weekGrid.innerHTML="";
+  const hours=Array.from({length:16},(_,i)=>i+6), days=Array.from({length:7},(_,i)=>{const d=new Date(start); d.setDate(start.getDate()+i); return d;});
+  const head=document.createElement("div"); head.className="week-head"; head.innerHTML=`<div></div>${days.map((d)=>`<div>${d.toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric"})}</div>`).join("")}`; el.weekGrid.appendChild(head);
+
+  let dragCreate = null;
+  const startCreate = (slot) => {
+    if (!isOwner()) return;
+    dragCreate = { date: slot.dataset.date, startHour: Number(slot.dataset.hour), currentHour: Number(slot.dataset.hour) };
+    slot.classList.add("slot-selecting");
+  };
+  const moveCreate = (slot) => {
+    if (!dragCreate || dragCreate.date !== slot.dataset.date) return;
+    dragCreate.currentHour = Number(slot.dataset.hour);
+    document.querySelectorAll(".week-slot").forEach((s) => {
+      const sameDate = s.dataset.date === dragCreate.date;
+      const h = Number(s.dataset.hour);
+      const min = Math.min(dragCreate.startHour, dragCreate.currentHour); const max = Math.max(dragCreate.startHour, dragCreate.currentHour);
+      s.classList.toggle("slot-selecting", sameDate && h >= min && h <= max);
     });
-
-    const first = new Date(y, m, 1);
-    const startOffset = first.getDay();
-    const lastDate = new Date(y, m + 1, 0).getDate();
-
-    for (let i = 0; i < startOffset; i++) {
-      const filler = document.createElement("div");
-      filler.className = "calendar-cell muted";
-      el.calendarGrid.appendChild(filler);
+  };
+  const endCreate = async () => {
+    if (!dragCreate) return;
+    const min = Math.min(dragCreate.startHour, dragCreate.currentHour); const max = Math.max(dragCreate.startHour, dragCreate.currentHour) + 1;
+    document.querySelectorAll(".week-slot.slot-selecting").forEach((s)=>s.classList.remove("slot-selecting"));
+    if (isOwner()) {
+      const title = prompt("New block title", "Focus block");
+      if (title) await api("/api/blocks", { method: "POST", body: JSON.stringify({ title, date: dragCreate.date, start: `${String(min).padStart(2,"0")}:00`, end: `${String(max).padStart(2,"0")}:00`, eventType: "work", ownerUserId: "" }) });
+      await loadAll();
     }
+    dragCreate = null;
+  };
 
-    for (let day = 1; day <= lastDate; day++) {
-      const date = new Date(y, m, day);
-      const key = date.toISOString().slice(0, 10);
-      const blocks = state.blocks.filter((b) => b.date === key);
-      const tasks = state.cards.filter((c) => c.scheduledDate === key);
-      const items = [...blocks.map((b) => ({ type: "block", item: b })), ...tasks.map((t) => ({ type: "task", item: t }))]
-        .sort((a, b) => (a.item.start || a.item.scheduledStart || "99:99").localeCompare(b.item.start || b.item.scheduledStart || "99:99"));
-
-      const cell = document.createElement("div");
-      cell.className = "calendar-cell dense";
-      cell.innerHTML = `<div class="day-row"><div class="day-num">${day}</div>${isOwner() ? `<button class="day-add" data-date="${key}">+</button>` : ""}</div>`;
-
-      const visible = items.slice(0, 4);
-      visible.forEach(({ type, item }) => {
-        const chip = document.createElement("button");
-        chip.className = `calendar-chip ${type} ${memberClass(item.ownerUserId)}`;
-        const time = type === "block" ? `${item.start}-${item.end}` : `${item.scheduledStart || ""}${item.scheduledEnd ? `-${item.scheduledEnd}` : ""}`;
-        chip.innerHTML = `${time ? `<span class="chip-time">${time}</span>` : ""}<span>${escapeHtml(item.title)}</span>`;
-        chip.addEventListener("click", () => openCalendarItem(type, item));
-        cell.appendChild(chip);
+  hours.forEach((hour) => {
+    const row=document.createElement("div"); row.className="week-row"; row.innerHTML=`<div class="hour-label">${String(hour).padStart(2,"0")}:00</div>`;
+    days.forEach((d) => {
+      const key=d.toISOString().slice(0,10); const slot=document.createElement("div"); slot.className="week-slot"; slot.dataset.date = key; slot.dataset.hour = String(hour);
+      slot.addEventListener("mousedown", () => startCreate(slot)); slot.addEventListener("mouseenter", () => moveCreate(slot));
+      const slotItems=[...state.blocks.filter((b)=>b.date===key&&Number((b.start||"00:00").slice(0,2))===hour).map((b)=>({type:"block",item:b})), ...state.cards.filter((c)=>c.scheduledDate===key&&Number((c.scheduledStart||"00:00").slice(0,2))===hour).map((c)=>({type:"task",item:c}))];
+      slotItems.forEach(({type,item})=>{
+        const chip=document.createElement("button"); chip.className=`week-chip ${type} ${memberClass(item.ownerUserId)}`; chip.textContent=`${item.start||item.scheduledStart||""} ${item.title}`; chip.draggable = isOwner();
+        chip.addEventListener("click",()=>openCalendarItem(type,item));
+        chip.addEventListener("dragstart",(e)=>e.dataTransfer.setData("text/plain", JSON.stringify({type,id:item.id,from:type==="block"?item.start:item.scheduledStart,to:type==="block"?item.end:item.scheduledEnd})));
+        slot.appendChild(chip);
       });
-
-      if (items.length > 4) {
-        const overflow = document.createElement("button");
-        overflow.className = "calendar-overflow";
-        overflow.textContent = `+${items.length - 4} more`;
-        overflow.addEventListener("click", () => {
-          const listing = items.map(({ type, item }) => `<li><button data-pick="${type}:${item.id}">${escapeHtml(item.title)}</button></li>`).join("");
-          el.calendarItemBody.innerHTML = `<h3>${key}</h3><ul>${listing}</ul>`;
-          el.calendarItemBody.querySelectorAll("[data-pick]").forEach((btn) => {
-            btn.addEventListener("click", () => {
-              const [type, id] = btn.dataset.pick.split(":");
-              const item = type === "block" ? state.blocks.find((b) => b.id === id) : state.cards.find((c) => c.id === id);
-              openCalendarItem(type, item);
-            });
-          });
-          el.calendarItemModal.showModal();
-        });
-        cell.appendChild(overflow);
-      }
-
-      el.calendarGrid.appendChild(cell);
-    }
-
-    document.querySelectorAll(".day-add").forEach((btn) => {
-      btn.addEventListener("click", () => quickAddEvent(btn.dataset.date));
-    });
-  } else {
-    const start = getWeekStart(state.calendarDate);
-    const end = new Date(start);
-    end.setDate(start.getDate() + 6);
-    el.calendarLabel.textContent = `Week of ${start.toISOString().slice(0, 10)} → ${end.toISOString().slice(0, 10)}`;
-
-    el.calendarGrid.classList.add("hidden");
-    el.weekGrid.classList.remove("hidden");
-    el.weekGrid.innerHTML = "";
-
-    const hours = Array.from({ length: 16 }, (_, i) => i + 6);
-    const days = Array.from({ length: 7 }, (_, i) => {
-      const d = new Date(start);
-      d.setDate(start.getDate() + i);
-      return d;
-    });
-
-    const head = document.createElement("div");
-    head.className = "week-head";
-    head.innerHTML = `<div></div>${days.map((d) => `<div>${d.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })}</div>`).join("")}`;
-    el.weekGrid.appendChild(head);
-
-    hours.forEach((hour) => {
-      const row = document.createElement("div");
-      row.className = "week-row";
-      row.innerHTML = `<div class="hour-label">${String(hour).padStart(2, "0")}:00</div>`;
-
-      days.forEach((d) => {
-        const key = d.toISOString().slice(0, 10);
-        const slot = document.createElement("div");
-        slot.className = "week-slot";
-
-        const slotItems = [
-          ...state.blocks.filter((b) => b.date === key && Number((b.start || "00:00").slice(0, 2)) === hour).map((b) => ({ type: "block", item: b })),
-          ...state.cards.filter((c) => c.scheduledDate === key && Number((c.scheduledStart || "00:00").slice(0, 2)) === hour).map((c) => ({ type: "task", item: c }))
-        ];
-
-        slotItems.forEach(({ type, item }) => {
-          const chip = document.createElement("button");
-          chip.className = `week-chip ${type} ${memberClass(item.ownerUserId)}`;
-          chip.textContent = `${(item.start || item.scheduledStart || "")} ${item.title}`;
-          chip.addEventListener("click", () => openCalendarItem(type, item));
-          slot.appendChild(chip);
-        });
-
-        row.appendChild(slot);
+      slot.addEventListener("dragover", (e)=>{ if(isOwner()) e.preventDefault(); });
+      slot.addEventListener("drop", async (e)=>{
+        if(!isOwner()) return;
+        const d = JSON.parse(e.dataTransfer.getData("text/plain")||"{}"); if(!d.id) return;
+        const dur = Math.max(30, toMin(d.to)-toMin(d.from)); const start = `${String(hour).padStart(2,"0")}:00`; const end = toTime(toMin(start)+dur);
+        if (d.type === "block") await api(`/api/blocks/${d.id}`, { method: "PATCH", body: JSON.stringify({ date:key, start, end }) });
+        else await api(`/api/cards/${d.id}`, { method: "PATCH", body: JSON.stringify({ scheduledDate:key, scheduledStart:start, scheduledEnd:end }) });
+        await loadAll();
       });
-
-      el.weekGrid.appendChild(row);
+      row.appendChild(slot);
     });
+    el.weekGrid.appendChild(row);
+  });
+  window.onmouseup = endCreate;
+}
+
+function renderDay() {
+  const date = state.calendarDate.toISOString().slice(0,10);
+  el.calendarLabel.textContent = `Day agenda · ${date}`;
+  el.calendarGrid.classList.add("hidden"); el.weekGrid.classList.add("hidden"); el.dayAgenda.classList.remove("hidden");
+  const byMember = new Map();
+  const items = [
+    ...state.blocks.filter((b)=>b.date===date).map((x)=>({type:"block",title:x.title,start:x.start,end:x.end,owner:x.ownerUserId,id:x.id})),
+    ...state.cards.filter((c)=>c.scheduledDate===date).map((x)=>({type:"task",title:x.title,start:x.scheduledStart,end:x.scheduledEnd,owner:x.ownerUserId,id:x.id}))
+  ].sort((a,b)=>(a.start||"99:99").localeCompare(b.start||"99:99"));
+  items.forEach((it)=>{const k=it.owner||"unassigned"; if(!byMember.has(k)) byMember.set(k,[]); byMember.get(k).push(it);});
+  el.dayAgenda.innerHTML = byMember.size ? "" : `<p class="muted">No scheduled items.</p>`;
+  for (const [member, rows] of byMember.entries()) {
+    const block = document.createElement("article"); block.className = "feedback-item";
+    block.innerHTML = `<h4>${escapeHtml(userDisplay(member))}</h4><div class="timeline">${rows.map((r)=>`<button class="timeline-item ${r.type}" data-open="${r.type}:${r.id}" style="left:${(toMin(r.start||"00:00")/1440)*100}%;width:${Math.max(4,((toMin(r.end||r.start||"00:00")-toMin(r.start||"00:00"))/1440)*100)}%">${escapeHtml(r.start||"--:--")} ${escapeHtml(r.title)}</button>`).join("")}</div>`;
+    block.querySelectorAll("[data-open]").forEach((btn)=>btn.addEventListener("click",()=>{const [type,id]=btn.dataset.open.split(":"); const item=type==="block"?state.blocks.find((b)=>b.id===id):state.cards.find((c)=>c.id===id); openCalendarItem(type,item);}));
+    el.dayAgenda.appendChild(block);
   }
 }
 
 function openCalendarItem(type, item) {
   if (!item) return;
   if (type === "block") {
-    const linked = state.cards.find((c) => c.id === item.linkedCardId);
-    el.calendarItemBody.innerHTML = `
-      <h3>${escapeHtml(item.title)}</h3>
-      <p class="muted">${item.date} · ${item.start}-${item.end} · source: ${item.source || "local"}</p>
-      <p class="muted">Type: ${item.eventType || "family"} · Owner: ${escapeHtml(userDisplay(item.ownerUserId))}</p>
-      <p>${escapeHtml(item.notes || "")}</p>
-      ${linked ? `<p><strong>Linked task:</strong> ${escapeHtml(linked.title)}</p>` : ""}
-      <div class="actions"><button id="editBlockFromCalendar" ${!isOwner() ? "disabled" : ""}>Edit Block</button><button class="danger" id="deleteBlockFromCalendar" ${!isOwner() ? "disabled" : ""}>Delete</button></div>
-    `;
-
-    el.calendarItemBody.querySelector("#editBlockFromCalendar")?.addEventListener("click", () => {
-      el.blockForm.elements.id.value = item.id;
-      el.blockForm.elements.title.value = item.title;
-      el.blockForm.elements.date.value = item.date;
-      el.blockForm.elements.start.value = item.start;
-      el.blockForm.elements.end.value = item.end;
-      el.blockForm.elements.notes.value = item.notes || "";
-      el.blockForm.elements.linkedCardId.value = item.linkedCardId || "";
-      el.blockForm.elements.eventType.value = item.eventType || "family";
-      el.blockForm.elements.ownerUserId.value = item.ownerUserId || "";
-      el.calendarItemModal.close();
-    });
-
-    el.calendarItemBody.querySelector("#deleteBlockFromCalendar")?.addEventListener("click", async () => {
-      await api(`/api/blocks/${item.id}`, { method: "DELETE" });
-      await loadAll();
-      el.calendarItemModal.close();
-    });
+    el.calendarItemBody.innerHTML = `<h3>${escapeHtml(item.title)}</h3><p class="muted">${item.date} · ${item.start}-${item.end}</p><p>${escapeHtml(item.notes || "")}</p><div class="actions"><button id="editBlockFromCalendar" ${!isOwner()?"disabled":""}>Edit</button><button id="deleteBlockFromCalendar" class="danger" ${!isOwner()?"disabled":""}>Delete</button></div>`;
+    el.calendarItemBody.querySelector("#editBlockFromCalendar")?.addEventListener("click",()=>{el.blockForm.elements.id.value=item.id; el.blockForm.elements.title.value=item.title; el.blockForm.elements.date.value=item.date; el.blockForm.elements.start.value=item.start; el.blockForm.elements.end.value=item.end; el.blockForm.elements.notes.value=item.notes||""; el.blockForm.elements.linkedCardId.value=item.linkedCardId||""; el.blockForm.elements.eventType.value=item.eventType||"family"; el.blockForm.elements.ownerUserId.value=item.ownerUserId||""; el.calendarItemModal.close();});
+    el.calendarItemBody.querySelector("#deleteBlockFromCalendar")?.addEventListener("click", async ()=>{await api(`/api/blocks/${item.id}`,{method:"DELETE"}); el.calendarItemModal.close(); await loadAll();});
   } else {
-    el.calendarItemBody.innerHTML = `
-      <h3>${escapeHtml(item.title)}</h3>
-      <p class="muted">Lane: ${item.lane} · Status: ${statusLabels[item.taskStatus || "todo"]}</p>
-      <p class="muted">Owner: ${escapeHtml(userDisplay(item.ownerUserId))}</p>
-      <p>${escapeHtml(item.description || item.notes || "")}</p>
-      <p class="muted">Decision context: ${escapeHtml(item.decisionContext || "none")}</p>
-      <div class="actions"><button id="openTaskFromCalendar">Open Task</button></div>
-    `;
-    el.calendarItemBody.querySelector("#openTaskFromCalendar").addEventListener("click", () => {
-      el.calendarItemModal.close();
-      openDetail(item.id);
-    });
+    el.calendarItemBody.innerHTML = `<h3>${escapeHtml(item.title)}</h3><p class="muted">${item.scheduledDate||""} ${item.scheduledStart||""}-${item.scheduledEnd||""}</p><div class="actions"><button id="openTaskFromCalendar">Open task</button></div>`;
+    el.calendarItemBody.querySelector("#openTaskFromCalendar").addEventListener("click",()=>{el.calendarItemModal.close(); openDetail(item.id);});
   }
   el.calendarItemModal.showModal();
 }
+el.closeCalendarItem.addEventListener("click",()=>el.calendarItemModal.close());
 
-el.closeCalendarItem.addEventListener("click", () => el.calendarItemModal.close());
+el.calendarPrev.addEventListener("click",()=>{state.calendarDate = state.calendarView === "month" ? new Date(state.calendarDate.getFullYear(), state.calendarDate.getMonth()-1, 1) : new Date(state.calendarDate.getTime()-86400000*(state.calendarView==="week"?7:1)); renderCalendar();});
+el.calendarNext.addEventListener("click",()=>{state.calendarDate = state.calendarView === "month" ? new Date(state.calendarDate.getFullYear(), state.calendarDate.getMonth()+1, 1) : new Date(state.calendarDate.getTime()+86400000*(state.calendarView==="week"?7:1)); renderCalendar();});
+el.viewMonth.addEventListener("click",()=>setCalView("month")); el.viewWeek.addEventListener("click",()=>setCalView("week")); el.viewDay.addEventListener("click",()=>setCalView("day"));
+function setCalView(v){state.calendarView=v; [el.viewMonth,el.viewWeek,el.viewDay].forEach((b)=>b.classList.remove("active")); (v==="month"?el.viewMonth:v==="week"?el.viewWeek:el.viewDay).classList.add("active"); renderCalendar();}
 
-el.calendarPrev.addEventListener("click", () => {
-  if (state.calendarView === "month") {
-    state.calendarDate = new Date(state.calendarDate.getFullYear(), state.calendarDate.getMonth() - 1, 1);
-  } else {
-    state.calendarDate = new Date(state.calendarDate.getFullYear(), state.calendarDate.getMonth(), state.calendarDate.getDate() - 7);
-  }
-  renderCalendar();
-});
-
-el.calendarNext.addEventListener("click", () => {
-  if (state.calendarView === "month") {
-    state.calendarDate = new Date(state.calendarDate.getFullYear(), state.calendarDate.getMonth() + 1, 1);
-  } else {
-    state.calendarDate = new Date(state.calendarDate.getFullYear(), state.calendarDate.getMonth(), state.calendarDate.getDate() + 7);
-  }
-  renderCalendar();
-});
-
-el.viewMonth.addEventListener("click", () => {
-  state.calendarView = "month";
-  el.viewMonth.classList.add("active");
-  el.viewWeek.classList.remove("active");
-  renderCalendar();
-});
-
-el.viewWeek.addEventListener("click", () => {
-  state.calendarView = "week";
-  el.viewWeek.classList.add("active");
-  el.viewMonth.classList.remove("active");
-  renderCalendar();
-});
-
-el.quickAddEvent.addEventListener("click", () => quickAddEvent());
-el.quickAddTask.addEventListener("click", () => quickAddTask());
-
-function quickAddEvent(date = new Date().toISOString().slice(0, 10)) {
-  if (!isOwner()) return;
-  document.querySelector('[data-tab="calendar"]').click();
-  el.blockForm.elements.id.value = "";
-  el.blockForm.elements.title.focus();
-  el.blockForm.elements.date.value = date;
-  el.blockForm.elements.start.value ||= "09:00";
-  el.blockForm.elements.end.value ||= "10:00";
-}
-
-function quickAddTask(date = new Date().toISOString().slice(0, 10)) {
-  if (!isOwner()) return;
-  openCardModal({ lane: "Today", scheduledDate: date, scheduledStart: "09:00", scheduledEnd: "09:30", taskStatus: "todo" });
-}
+el.quickAddEvent.addEventListener("click",()=>quickAddEvent()); el.quickAddTask.addEventListener("click",()=>quickAddTask());
+function quickAddEvent(date=new Date().toISOString().slice(0,10)){if(!isOwner())return; document.querySelector('[data-tab="calendar"]').click(); el.blockForm.elements.id.value=""; el.blockForm.elements.date.value=date; el.blockForm.elements.start.value||="09:00"; el.blockForm.elements.end.value||="10:00"; el.blockForm.elements.title.focus();}
+function quickAddTask(date=new Date().toISOString().slice(0,10)){if(!isOwner())return; openCardModal({ lane:"Today", scheduledDate:date, scheduledStart:"09:00", scheduledEnd:"09:30", taskStatus:"todo" });}
 
 function renderReview() {
   el.reviewQueue.innerHTML = state.reviewQueue.length ? "" : `<p class="muted">No pending reviews 🎉</p>`;
-
-  state.reviewQueue.forEach((item) => {
-    const wrap = document.createElement("article");
-    wrap.className = "feedback-item";
-    const values = item.mode === "yesno" ? ["Yes", "No"] : item.mode === "score" ? ["1", "2", "3", "4", "5"] : ["😀", "🙂", "😐", "😓", "🔥"];
-    wrap.innerHTML = `
-      <h4>${escapeHtml(item.cardTitle)}</h4>
-      <p class="muted">Mode: ${modeLabels[item.mode] || item.mode} · template: ${item.templateKey || "default"}</p>
-      <ul>${item.prompts.map((p) => `<li>${escapeHtml(p)}</li>`).join("")}</ul>
-      <div class="inline review-values">${values.map((v) => `<button data-v="${v}" ${!isOwner() ? "disabled" : ""}>${v}</button>`).join("")}</div>
-      <label>Optional note <input data-note placeholder="Context about this rating" ${!isOwner() ? "disabled" : ""}/></label>
-    `;
-
-    wrap.querySelectorAll("[data-v]").forEach((btn) => {
-      btn.addEventListener("click", async () => {
-        const note = wrap.querySelector("[data-note]").value.trim();
-        await api("/api/review/respond", {
-          method: "POST",
-          body: JSON.stringify({ queueId: item.id, value: btn.dataset.v, note })
-        });
-        await loadAll();
-      });
-    });
-
+  state.reviewQueue.forEach((item, idx) => {
+    const values = item.mode === "yesno" ? ["Yes","No"] : item.mode === "score" ? ["1","2","3","4","5"] : ["😀","🙂","😐","😓","🔥"];
+    const wrap = document.createElement("article"); wrap.className = `feedback-item ${state.reviewCursor===idx?'review-focus':''}`;
+    wrap.innerHTML = `<h4>${escapeHtml(item.cardTitle)}</h4><p class="muted">${modeLabels[item.mode] || item.mode}</p><div class="inline review-values">${values.map((v)=>`<button data-v="${v}" ${!isOwner()?"disabled":""}>${v}</button>`).join("")}</div><label>Note <input data-note ${!isOwner()?"disabled":""}></label>${state.reviewBatchMode?'<label><input type="checkbox" data-batch> queue in batch</label>':''}`;
+    wrap.querySelectorAll("[data-v]").forEach((btn)=>btn.addEventListener("click",async ()=>{
+      const note = wrap.querySelector("[data-note]").value.trim();
+      if (state.reviewBatchMode && wrap.querySelector("[data-batch]")?.checked) {
+        wrap.dataset.pendingValue = btn.dataset.v; wrap.dataset.pendingNote = note; wrap.classList.add("queued");
+      } else {
+        await api("/api/review/respond",{method:"POST",body:JSON.stringify({queueId:item.id,value:btn.dataset.v,note})}); await loadAll();
+      }
+    }));
+    wrap.dataset.queueId = item.id;
     el.reviewQueue.appendChild(wrap);
   });
 
-  el.reviewResults.innerHTML = state.reviewResults.length ? "" : `<p class="muted">No completed reviews yet.</p>`;
-  state.reviewResults.forEach((r) => {
-    const card = state.cards.find((c) => c.id === r.cardId);
-    const row = document.createElement("article");
-    row.className = "feedback-item";
-    row.innerHTML = `
-      <strong>${escapeHtml(card?.title || r.cardId)}</strong>
-      <div>${escapeHtml(r.value)} <span class="muted">(${modeLabels[r.mode] || r.mode})</span></div>
-      <div>${escapeHtml(r.note || "")}</div>
-      <div class="muted">${new Date(r.createdAt).toLocaleString()}</div>
-    `;
-    el.reviewResults.appendChild(row);
-  });
+  el.reviewResults.innerHTML = state.reviewResults.length ? state.reviewResults.map((r)=>`<article class="feedback-item"><strong>${escapeHtml(state.cards.find((c)=>c.id===r.cardId)?.title||r.cardId)}</strong><div>${escapeHtml(r.value)}</div></article>`).join("") : `<p class="muted">No completed reviews yet.</p>`;
 }
 
-async function refreshConflicts() {
-  try {
-    const { conflicts } = await api("/api/insights/conflicts");
-    state.conflicts = conflicts;
-    el.conflictList.innerHTML = conflicts.length ? "" : `<p class="muted">No conflicts detected.</p>`;
-    conflicts.forEach((conf) => {
-      const row = document.createElement("article");
-      row.className = "feedback-item";
-      row.innerHTML = `
-        <div class="conflict-head"><strong>${escapeHtml(conf.date)}</strong><span class="status-chip status-blocked">Conflict</span></div>
-        <div>${escapeHtml(conf.a.title)} ↔ ${escapeHtml(conf.b.title)}</div>
-        <div class="muted">Hint: ${escapeHtml(conf.suggestion)}</div>
-        <div class="actions"><button data-action="reschedule" data-id="${conf.b.id}">Reschedule ${escapeHtml(conf.b.title)}</button></div>
-      `;
-      row.querySelector('[data-action="reschedule"]')?.addEventListener("click", () => {
-        const task = state.cards.find((c) => c.id === conf.b.id);
-        if (task) openCardModal(task);
-      });
-      el.conflictList.appendChild(row);
-    });
-    renderTodayCommand();
-  } catch (e) {
-    alert(e.message);
-  }
-}
-
-async function runNightBefore() {
-  try {
-    const plan = await api("/api/planner/night-before", { method: "POST", body: "{}" });
-    el.nightBeforeList.innerHTML = plan.suggestions.length ? "" : `<p class="muted">No unscheduled work found.</p>`;
-    plan.suggestions.forEach((s) => {
-      const row = document.createElement("article");
-      row.className = "feedback-item";
-      row.innerHTML = `<strong>${escapeHtml(s.title)}</strong><div>→ ${s.suggestedLane} on ${s.targetDate} (${s.suggestedStart}-${s.suggestedEnd})</div>`;
-      el.nightBeforeList.appendChild(row);
-    });
-  } catch (e) {
-    alert(e.message);
-  }
-}
-
-async function refreshCouncil() {
-  try {
-    const data = await api("/api/planner/council-summary");
-    el.councilSummary.innerHTML = "";
-    Object.entries(data.summary || {}).forEach(([k, v]) => {
-      const row = document.createElement("article");
-      row.className = "feedback-item";
-      row.innerHTML = `<strong>${k}</strong><div>${escapeHtml(v)}</div>`;
-      el.councilSummary.appendChild(row);
-    });
-  } catch (e) {
-    alert(e.message);
-  }
-}
-
-function renderTodayCommand() {
-  const today = new Date().toISOString().slice(0, 10);
-  const events = state.blocks.filter((b) => b.date === today).sort((a, b) => a.start.localeCompare(b.start)).slice(0, 5);
-  const tasks = state.cards.filter((c) => c.scheduledDate === today && c.lane !== "Done").slice(0, 6);
-  const conflicts = state.conflicts.filter((c) => c.date === today).slice(0, 3);
-
-  el.todayCommand.innerHTML = `
-    <article class="today-card">
-      <h3>Today command center</h3>
-      <div class="command-grid">
-        <section>
-          <h4>Next events</h4>
-          ${events.length ? events.map((e) => `<div class="command-row"><span>${e.start}-${e.end}</span><strong>${escapeHtml(e.title)}</strong></div>`).join("") : '<p class="muted">No events yet.</p>'}
-        </section>
-        <section>
-          <h4>Due tasks</h4>
-          ${tasks.length ? tasks.map((t) => `<div class="command-row"><span>${t.scheduledStart || "--:--"}</span><strong>${escapeHtml(t.title)}</strong></div>`).join("") : '<p class="muted">No scheduled tasks.</p>'}
-        </section>
-        <section>
-          <h4>Conflicts</h4>
-          ${conflicts.length ? conflicts.map((c) => `<div class="command-row"><span>⚠</span><strong>${escapeHtml(c.a.title)} / ${escapeHtml(c.b.title)}</strong></div>`).join("") : '<p class="muted">No collisions today.</p>'}
-        </section>
-      </div>
-    </article>
-  `;
-}
-
-el.refreshConflicts.addEventListener("click", refreshConflicts);
-el.runNightBefore.addEventListener("click", runNightBefore);
-el.refreshCouncil.addEventListener("click", refreshCouncil);
-
-function renderGroupAccess() {
-  el.actingUserId.value = state.actor.userId;
-  el.actingGroupId.value = state.actor.groupId;
-
-  el.usersList.innerHTML = "";
-  state.users.forEach((u) => {
-    const m = state.memberships.find((x) => x.userId === u.id);
-    const row = document.createElement("article");
-    row.className = "feedback-item";
-    row.innerHTML = `<strong>${escapeHtml(u.displayName)}</strong><div class="muted">${u.id} · ${m?.role || "no-role"} ${u.isPlaceholder ? "· placeholder" : ""}</div>`;
-    el.usersList.appendChild(row);
-  });
-
-  el.membershipsList.innerHTML = "";
-  state.memberships.forEach((m) => {
-    const row = document.createElement("article");
-    row.className = "feedback-item";
-    row.innerHTML = `<strong>${m.groupId}</strong><div class="muted">${m.userId} → ${m.role}</div>`;
-    el.membershipsList.appendChild(row);
-  });
-}
-
-el.saveActor.addEventListener("click", async () => {
-  state.actor.userId = el.actingUserId.value.trim() || "user_owner";
-  state.actor.groupId = el.actingGroupId.value.trim() || "group_family";
-  localStorage.setItem("decisionos.userId", state.actor.userId);
-  localStorage.setItem("decisionos.groupId", state.actor.groupId);
+el.reviewBatchToggle?.addEventListener("click",()=>{state.reviewBatchMode=!state.reviewBatchMode; el.reviewBatchToggle.textContent = state.reviewBatchMode ? "Batch mode: ON" : "Batch mode"; renderReview();});
+el.reviewBatchApply?.addEventListener("click", async ()=>{
+  const rows = [...el.reviewQueue.querySelectorAll(".feedback-item.queued")].map((node)=>({queueId:node.dataset.queueId,value:node.dataset.pendingValue,note:node.dataset.pendingNote||""})).filter((x)=>x.queueId&&x.value);
+  if(!rows.length) return alert("No queued responses");
+  await api('/api/review/respond-batch',{method:'POST',body:JSON.stringify({responses:rows})});
   await loadAll();
 });
 
-el.createPlaceholder.addEventListener("click", async () => {
-  try {
-    await api("/api/access/placeholders", {
-      method: "POST",
-      body: JSON.stringify({ displayName: el.placeholderName.value.trim(), role: el.placeholderRole.value, groupId: state.actor.groupId })
-    });
-    el.placeholderName.value = "";
-    await loadAll();
-  } catch (e) {
-    alert(e.message);
-  }
+document.addEventListener("keydown", async (e) => {
+  if (!document.getElementById("review").classList.contains("active")) return;
+  if (e.key === "j") { state.reviewCursor = Math.min(state.reviewQueue.length - 1, state.reviewCursor + 1); renderReview(); }
+  if (e.key === "k") { state.reviewCursor = Math.max(0, state.reviewCursor - 1); renderReview(); }
+  const item = state.reviewQueue[state.reviewCursor]; if (!item || !isOwner()) return;
+  const map = { "1":"1","2":"2","3":"3","4":"4","5":"5","y":"Yes","n":"No","e":"😀" };
+  if (map[e.key]) { await api("/api/review/respond", { method:"POST", body: JSON.stringify({ queueId:item.id, value: map[e.key], note:"kbd" }) }); await loadAll(); }
 });
 
-document.querySelectorAll(".tab").forEach((tab) => {
-  tab.addEventListener("click", () => {
-    document.querySelectorAll(".tab").forEach((t) => t.classList.remove("active"));
-    document.querySelectorAll(".panel").forEach((p) => p.classList.remove("active"));
-    tab.classList.add("active");
-    document.getElementById(tab.dataset.tab).classList.add("active");
+async function refreshConflicts() {
+  const { conflicts } = await api("/api/insights/conflicts");
+  state.conflicts = conflicts; el.conflictList.innerHTML = conflicts.length ? "" : `<p class="muted">No conflicts detected.</p>`;
+  conflicts.forEach((conf)=>{
+    const row=document.createElement("article"); row.className="feedback-item";
+    row.innerHTML = `<div class="conflict-head"><strong>${escapeHtml(conf.date)}</strong><span class="status-chip status-blocked">Conflict</span></div><div>${escapeHtml(conf.a.title)} ↔ ${escapeHtml(conf.b.title)}</div><div class="muted">${escapeHtml(conf.suggestion)}</div><div class="actions">${(conf.actions||[]).map((a)=>`<button data-apply="${conf.id}:${a.type}">${escapeHtml(a.label)}</button>`).join("")}<button data-action="reschedule" data-id="${conf.b.id}">Manual</button></div>`;
+    row.querySelector('[data-action="reschedule"]')?.addEventListener("click",()=>{const task=state.cards.find((c)=>c.id===conf.b.id); if(task) openCardModal(task);});
+    row.querySelectorAll("[data-apply]").forEach((btn)=>btn.addEventListener("click", async ()=>{const [conflictId, actionType]=btn.dataset.apply.split(":"); await api('/api/insights/conflicts/apply',{method:'POST',body:JSON.stringify({conflictId,actionType})}); await loadAll(); await refreshConflicts();}));
+    el.conflictList.appendChild(row);
   });
-});
-
-function escapeHtml(v) {
-  return String(v || "")
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&#039;");
+  renderTodayCommand();
 }
 
-loadAll().then(async () => {
-  await Promise.all([refreshConflicts(), runNightBefore(), refreshCouncil()]);
-}).catch((err) => alert(err.message));
+async function runNightBefore(){const plan=await api('/api/planner/night-before',{method:'POST',body:'{}'}); el.nightBeforeList.innerHTML = plan.suggestions.length?plan.suggestions.map((s)=>`<article class="feedback-item"><strong>${escapeHtml(s.title)}</strong><div>→ ${s.suggestedLane} ${s.suggestedStart}-${s.suggestedEnd}</div></article>`).join(''):"<p class='muted'>No unscheduled work found.</p>";}
+async function refreshCouncil(){const data=await api('/api/planner/council-summary'); el.councilSummary.innerHTML=Object.entries(data.summary||{}).map(([k,v])=>`<article class="feedback-item"><strong>${k}</strong><div>${escapeHtml(v)}</div></article>`).join('');}
+function renderTodayCommand(){const today=new Date().toISOString().slice(0,10); const events=state.blocks.filter((b)=>b.date===today).sort((a,b)=>a.start.localeCompare(b.start)).slice(0,5); const tasks=state.cards.filter((c)=>c.scheduledDate===today&&c.lane!=="Done").slice(0,6); const conflicts=state.conflicts.filter((c)=>c.date===today).slice(0,3); el.todayCommand.innerHTML = `<article class="today-card"><h3>Today command center</h3><div class="command-grid"><section><h4>Next events</h4>${events.length?events.map((e)=>`<div class="command-row"><span>${e.start}-${e.end}</span><strong>${escapeHtml(e.title)}</strong></div>`).join(""):'<p class="muted">No events yet.</p>'}</section><section><h4>Due tasks</h4>${tasks.length?tasks.map((t)=>`<div class="command-row"><span>${t.scheduledStart||'--:--'}</span><strong>${escapeHtml(t.title)}</strong></div>`).join(""):'<p class="muted">No scheduled tasks.</p>'}</section><section><h4>Conflicts</h4>${conflicts.length?conflicts.map((c)=>`<div class="command-row"><span>⚠</span><strong>${escapeHtml(c.a.title)} / ${escapeHtml(c.b.title)}</strong></div>`).join(""):'<p class="muted">No collisions today.</p>'}</section></div></article>`;}
+
+el.refreshConflicts.addEventListener("click", refreshConflicts); el.runNightBefore.addEventListener("click", runNightBefore); el.refreshCouncil.addEventListener("click", refreshCouncil);
+
+function renderGroupAccess() {
+  el.actingUserId.value = state.actor.userId; el.actingGroupId.value = state.actor.groupId;
+  el.usersList.innerHTML = state.users.map((u)=>`<article class="feedback-item"><strong>${escapeHtml(u.displayName)}</strong><div class="muted">${u.id}</div></article>`).join("");
+  el.membershipsList.innerHTML = state.memberships.map((m)=>`<article class="feedback-item"><strong>${m.groupId}</strong><div class="muted">${m.userId} → ${m.role}</div></article>`).join("");
+}
+el.saveActor.addEventListener("click", async ()=>{state.actor.userId=el.actingUserId.value.trim()||"user_owner"; state.actor.groupId=el.actingGroupId.value.trim()||"group_family"; localStorage.setItem("decisionos.userId", state.actor.userId); localStorage.setItem("decisionos.groupId", state.actor.groupId); await loadAll();});
+el.createPlaceholder.addEventListener("click", async ()=>{try{await api('/api/access/placeholders',{method:'POST',body:JSON.stringify({displayName:el.placeholderName.value.trim(),role:el.placeholderRole.value,groupId:state.actor.groupId})}); el.placeholderName.value=""; await loadAll();}catch(e){alert(e.message);}});
+
+document.querySelectorAll(".tab").forEach((tab) => tab.addEventListener("click", () => { document.querySelectorAll(".tab").forEach((t) => t.classList.remove("active")); document.querySelectorAll(".panel").forEach((p) => p.classList.remove("active")); tab.classList.add("active"); document.getElementById(tab.dataset.tab).classList.add("active"); }));
+
+loadAll().then(async ()=>{await Promise.all([refreshConflicts(),runNightBefore(),refreshCouncil()]);}).catch((err)=>alert(err.message));

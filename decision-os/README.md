@@ -17,10 +17,14 @@ Standalone personal operating system for decisions, task flow, planning blocks, 
 ### Epic 2 — Calendar week+month UX
 - Month view: denser day cells, per-day quick-add (`+`) and overflow indicator (`+N more`).
 - Week view: detailed slot grid (06:00–21:00) with task/block overlays.
+- Week direct manipulation:
+  - drag across slots to create a new block
+  - drag existing chips to reschedule in-grid
+- Day agenda view with per-member grouping and timeline bars.
 - Calendar toolbar quick-add: `+ Event` and `+ Task` (reduced clicks).
 - Click any item to open linked task/block details.
-- Blocks support `linkedCardId`, `source/sourceId`, `eventType`, and `ownerUserId`.
-- Recurring event UX in block form (`daily` / `weekly` / `monthly` for N occurrences).
+- Blocks support `linkedCardId`, `source/sourceId`, `eventType`, `ownerUserId`, `seriesId`, `occurrenceIndex`, and `recurrence` metadata.
+- Recurrence persistence in backend + update scopes (`single` / `future` / `all`) for block patch/delete semantics.
 
 ### Epic 3 — Review-linked completion hardening
 - Robust Done→Review intercept:
@@ -46,7 +50,9 @@ Standalone personal operating system for decisions, task flow, planning blocks, 
   - next events
   - due tasks
   - same-day conflicts summary
-- Conflict detection suggestions: `GET /api/insights/conflicts` with stronger action hints.
+- Conflict detection suggestions: `GET /api/insights/conflicts` with actionable safe shift hints.
+- One-click conflict apply: `POST /api/insights/conflicts/apply` for safe reschedules.
+- Review batching mode in UI + keyboard quick actions (`j/k`, `1-5`, `y/n`, `e`).
 - Night-before planner pass: `POST /api/planner/night-before`.
 - Decision-linked calendar context via `card.decisionContext` and calendar details.
 - Council-assisted planning summary hooks: `GET /api/planner/council-summary`.
@@ -83,10 +89,14 @@ npm run dev
 - `PATCH/DELETE /api/cards/:id/checklist/:itemId`
 - `GET /api/activity`
 - `GET/POST/PATCH/DELETE /api/blocks`
+  - `PATCH /api/blocks/:id?scope=single|future|all`
+  - `DELETE /api/blocks/:id?scope=single|future|all`
 - `GET /api/review/queue`
 - `POST /api/review/respond`
+- `POST /api/review/respond-batch`
 - `GET /api/review/results`
 - `GET /api/insights/conflicts`
+- `POST /api/insights/conflicts/apply`
 - `POST /api/planner/night-before`
 - `GET /api/planner/council-summary`
 - `POST /api/integrations/google/import`
