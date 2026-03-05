@@ -35,13 +35,44 @@
       </section>
 
       <section id="calendar" class="panel">
+        <div id="todayCommand" class="today-shell"></div>
+
         <form id="blockForm" class="card form-grid">
           <input type="hidden" name="id" />
           <label>Title <input name="title" required /></label>
           <label>Date <input name="date" type="date" required /></label>
           <label>Start <input name="start" type="time" required /></label>
           <label>End <input name="end" type="time" required /></label>
+          <label>Type
+            <select name="eventType">
+              <option value="family">Family</option>
+              <option value="school">School</option>
+              <option value="work">Work</option>
+              <option value="health">Health</option>
+              <option value="personal">Personal</option>
+            </select>
+          </label>
+          <label>Assignee
+            <select name="ownerUserId" id="blockOwnerUserId"></select>
+          </label>
           <label>Linked Task ID <input name="linkedCardId" placeholder="optional card id" /></label>
+          <label>Repeat
+            <select name="recurrenceFreq" id="recurrenceFreq">
+              <option value="none">Does not repeat</option>
+              <option value="daily">Daily</option>
+              <option value="weekly">Weekly</option>
+              <option value="monthly">Monthly</option>
+            </select>
+          </label>
+          <label id="recurrenceCountWrap" class="hidden">Occurrences
+            <select name="recurrenceCount" id="recurrenceCount">
+              <option value="2">2</option>
+              <option value="3">3</option>
+              <option value="4" selected>4</option>
+              <option value="6">6</option>
+              <option value="8">8</option>
+            </select>
+          </label>
           <label class="full">Notes <textarea name="notes" rows="2"></textarea></label>
           <div class="actions full">
             <button type="submit">Save block</button>
@@ -51,6 +82,10 @@
         </form>
 
         <div class="calendar-toolbar">
+          <div class="left-actions">
+            <button id="quickAddEvent">+ Event</button>
+            <button id="quickAddTask">+ Task</button>
+          </div>
           <button id="calendarPrev">←</button>
           <h3 id="calendarLabel"></h3>
           <button id="calendarNext">→</button>
@@ -115,10 +150,15 @@
 
     <template id="cardTemplate">
       <article class="task-card" draggable="true">
-        <h4></h4>
+        <div class="card-head">
+          <h4 contenteditable="false"></h4>
+          <span class="status-chip" data-role="status"></span>
+        </div>
         <p class="card-sub"></p>
         <p class="desc"></p>
         <div class="mini-actions">
+          <button data-action="quick-today">Today</button>
+          <button data-action="quick-done">Done</button>
           <button data-action="open">Open</button>
           <button data-action="edit">Edit</button>
           <button data-action="delete" class="danger">Delete</button>
@@ -130,8 +170,19 @@
       <form id="cardForm" class="card form-grid" method="dialog">
         <input type="hidden" name="id" />
         <label class="full">Title <input name="title" required /></label>
-        <label class="full">Lane
+        <label>Lane
           <select name="lane"></select>
+        </label>
+        <label>Status
+          <select name="taskStatus">
+            <option value="todo">To do</option>
+            <option value="inprogress">In progress</option>
+            <option value="blocked">Blocked</option>
+            <option value="done">Done</option>
+          </select>
+        </label>
+        <label>Assignee
+          <select name="ownerUserId" id="cardOwnerUserId"></select>
         </label>
         <label>Review Mode
           <select name="reviewMode">

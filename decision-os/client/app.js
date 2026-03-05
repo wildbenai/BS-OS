@@ -15,6 +15,7 @@ const state = {
   identity: null,
   users: [],
   memberships: [],
+  conflicts: [],
   actor: {
     userId: localStorage.getItem("decisionos.userId") || "user_owner",
     groupId: localStorage.getItem("decisionos.groupId") || "group_family"
@@ -60,10 +61,19 @@ const el = {
   membershipsList: document.getElementById("membershipsList"),
   placeholderName: document.getElementById("placeholderName"),
   placeholderRole: document.getElementById("placeholderRole"),
-  createPlaceholder: document.getElementById("createPlaceholder")
+  createPlaceholder: document.getElementById("createPlaceholder"),
+  todayCommand: document.getElementById("todayCommand"),
+  quickAddEvent: document.getElementById("quickAddEvent"),
+  quickAddTask: document.getElementById("quickAddTask"),
+  recurrenceFreq: document.getElementById("recurrenceFreq"),
+  recurrenceCountWrap: document.getElementById("recurrenceCountWrap"),
+  recurrenceCount: document.getElementById("recurrenceCount"),
+  cardOwnerUserId: document.getElementById("cardOwnerUserId"),
+  blockOwnerUserId: document.getElementById("blockOwnerUserId")
 };
 
 const modeLabels = { yesno: "Yes / No", score: "1-5", emoji: "Emoji" };
+const statusLabels = { todo: "To do", inprogress: "In progress", blocked: "Blocked", done: "Done" };
 
 async function api(url, options = {}) {
   const res = await fetch(url, {
@@ -121,11 +131,13 @@ async function loadAll() {
 function render() {
   el.todayBadge.textContent = `Today ${todayCount()}/${state.todayCap}`;
   el.identityBadge.textContent = `as ${state.identity?.role || "member"} · ${state.actor.userId}`;
+  hydrateOwnerSelects();
   renderDefaultReviewMode();
   renderBoard();
   renderCalendar();
   renderReview();
   renderGroupAccess();
+  renderTodayCommand();
 }
 
 function todayCount() {
@@ -134,6 +146,14 @@ function todayCount() {
 
 function isOwner() {
   return state.identity?.role === "owner";
+}
+
+function userDisplay(id) {
+  return state.users.find((u) => u.id === id)?.displayName || id || "Unassigned";
+}
+
+function memberClass(id) {
+  return `member-${(id || "none").toLowerCase().replace(/[^a-z0-9]/g, "-")}`;
 }
 
 function renderDefaultReviewMode() {
@@ -146,6 +166,21 @@ function renderDefaultReviewMode() {
     el.defaultReviewMode.appendChild(opt);
   });
   el.defaultReviewMode.disabled = !isOwner();
+}
+
+function hydrateOwnerSelects() {
+  [el.cardOwnerUserId, el.blockOwnerUserId].forEach((select) => {
+    if (!select) return;
+    const current = select.value;
+    select.innerHTML = `<option value="">Unassigned</option>`;
+    state.users.forEach((u) => {
+      const opt = document.createElement("option");
+      opt.value = u.id;
+      opt.textContent = `${u.displayName}${u.isPlaceholder ? " (placeholder)" : ""}`;
+      select.appendChild(opt);
+    });
+    if (current) select.value = current;
+  });
 }
 
 el.defaultReviewMode.addEventListener("change", async () => {
@@ -192,19 +227,48 @@ function renderBoard() {
 function renderCard(card) {
   const tpl = document.getElementById("cardTemplate").content.firstElementChild.cloneNode(true);
   tpl.dataset.id = card.id;
-  tpl.querySelector("h4").textContent = card.title;
+
+  const titleEl = tpl.querySelector("h4");
+  titleEl.textContent = card.title;
+  titleEl.title = "Double-click to rename";
 
   const done = (card.checklist || []).filter((x) => x.done).length;
   const total = (card.checklist || []).length;
   const sched = card.scheduledDate ? `${card.scheduledDate}${card.scheduledStart ? ` ${card.scheduledStart}` : ""}` : "No date";
-  tpl.querySelector(".card-sub").textContent = `${sched} · Checklist ${done}/${total}`;
+  tpl.querySelector(".card-sub").innerHTML = `${sched} · Checklist ${done}/${total} · <span class="pill ${memberClass(card.ownerUserId)}">${escapeHtml(userDisplay(card.ownerUserId))}</span>`;
   tpl.querySelector(".desc").textContent = card.description || card.notes || "";
+
+  const status = card.taskStatus || (card.lane === "Done" ? "done" : "todo");
+  const chip = tpl.querySelector('[data-role="status"]');
+  chip.className = `status-chip status-${status}`;
+  chip.textContent = statusLabels[status] || "To do";
 
   tpl.draggable = isOwner();
   tpl.addEventListener("dragstart", (e) => e.dataTransfer.setData("text/plain", card.id));
 
+  titleEl.addEventListener("dblclick", () => {
+    if (!isOwner()) return;
+    titleEl.contentEditable = "true";
+    titleEl.focus();
+    document.execCommand("selectAll", false, null);
+  });
+
+  titleEl.addEventListener("blur", async () => {
+    if (titleEl.contentEditable !== "true") return;
+    titleEl.contentEditable = "false";
+    const next = titleEl.textContent.trim();
+    if (next && next !== card.title) {
+      await api(`/api/cards/${card.id}`, { method: "PATCH", body: JSON.stringify({ title: next }) });
+      await loadAll();
+    } else {
+      titleEl.textContent = card.title;
+    }
+  });
+
   tpl.querySelector('[data-action="open"]').addEventListener("click", () => openDetail(card.id));
   tpl.querySelector('[data-action="edit"]').addEventListener("click", () => openCardModal(card));
+  tpl.querySelector('[data-action="quick-today"]').addEventListener("click", () => moveCard(card.id, "Today"));
+  tpl.querySelector('[data-action="quick-done"]').addEventListener("click", () => moveCard(card.id, "Done"));
   tpl.querySelector('[data-action="delete"]').addEventListener("click", async () => {
     if (!isOwner()) return alert("Read-only role cannot delete.");
     if (!confirm("Delete card?")) return;
@@ -213,8 +277,7 @@ function renderCard(card) {
   });
 
   if (!isOwner()) {
-    tpl.querySelector('[data-action="edit"]').disabled = true;
-    tpl.querySelector('[data-action="delete"]').disabled = true;
+    tpl.querySelectorAll("button").forEach((btn) => { btn.disabled = true; });
   }
 
   return tpl;
@@ -247,6 +310,8 @@ function openCardModal(card = null) {
   el.cardForm.elements.scheduledStart.value = card?.scheduledStart || "";
   el.cardForm.elements.scheduledEnd.value = card?.scheduledEnd || "";
   el.cardForm.elements.decisionContext.value = card?.decisionContext || "";
+  el.cardForm.elements.taskStatus.value = card?.taskStatus || (card?.lane === "Done" ? "done" : "todo");
+  el.cardForm.elements.ownerUserId.value = card?.ownerUserId || "";
   populateLaneSelect(card?.lane || "Inbox");
   el.cardModal.showModal();
 }
@@ -267,7 +332,9 @@ el.cardForm.addEventListener("submit", async (e) => {
     scheduledDate: el.cardForm.elements.scheduledDate.value,
     scheduledStart: el.cardForm.elements.scheduledStart.value,
     scheduledEnd: el.cardForm.elements.scheduledEnd.value,
-    decisionContext: el.cardForm.elements.decisionContext.value.trim()
+    decisionContext: el.cardForm.elements.decisionContext.value.trim(),
+    taskStatus: el.cardForm.elements.taskStatus.value,
+    ownerUserId: el.cardForm.elements.ownerUserId.value
   };
 
   if (!payload.title) return alert("Title required");
@@ -289,14 +356,14 @@ el.cancelCard.addEventListener("click", () => el.cardModal.close());
 
 async function moveCard(cardId, lane) {
   const card = state.cards.find((c) => c.id === cardId);
-  if (!card || card.lane === lane) return;
+  if (!card || card.lane === lane || !isOwner()) return;
   if (lane === "Today" && todayCount() >= state.todayCap) {
     alert(`Today is full (${state.todayCap}). Move one out first.`);
     return;
   }
 
   try {
-    await api(`/api/cards/${cardId}`, { method: "PATCH", body: JSON.stringify({ lane }) });
+    await api(`/api/cards/${cardId}`, { method: "PATCH", body: JSON.stringify({ lane, taskStatus: lane === "Done" ? "done" : card.taskStatus || "todo" }) });
     await loadAll();
   } catch (e) {
     alert(e.message);
@@ -328,7 +395,8 @@ async function openDetail(cardId) {
 
   el.detailBody.innerHTML = `
     <h3>${escapeHtml(card.title)}</h3>
-    <p class="muted">Lane: ${card.lane}</p>
+    <p class="muted">Lane: ${card.lane} · Status: ${statusLabels[card.taskStatus || "todo"]}</p>
+    <p class="muted">Owner: ${escapeHtml(userDisplay(card.ownerUserId))}</p>
     <p>${escapeHtml(card.description || card.notes || "No description")}</p>
     <p class="muted">Decision context: ${escapeHtml(card.decisionContext || "none")}</p>
     <hr />
@@ -386,6 +454,22 @@ async function openDetail(cardId) {
 
 el.closeDetail.addEventListener("click", () => el.detailModal.close());
 
+function addDays(dateStr, days) {
+  const d = new Date(`${dateStr}T00:00:00`);
+  d.setDate(d.getDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+
+function addMonths(dateStr, months) {
+  const d = new Date(`${dateStr}T00:00:00`);
+  d.setMonth(d.getMonth() + months);
+  return d.toISOString().slice(0, 10);
+}
+
+el.recurrenceFreq.addEventListener("change", () => {
+  el.recurrenceCountWrap.classList.toggle("hidden", el.recurrenceFreq.value === "none");
+});
+
 el.blockForm.addEventListener("submit", async (e) => {
   e.preventDefault();
   const fd = new FormData(el.blockForm);
@@ -393,14 +477,30 @@ el.blockForm.addEventListener("submit", async (e) => {
   const id = payload.id;
   delete payload.id;
 
+  const recurrenceFreq = payload.recurrenceFreq;
+  const recurrenceCount = Number(payload.recurrenceCount || 1);
+  delete payload.recurrenceFreq;
+  delete payload.recurrenceCount;
+
   try {
     if (id) {
       await api(`/api/blocks/${id}`, { method: "PATCH", body: JSON.stringify(payload) });
     } else {
-      await api("/api/blocks", { method: "POST", body: JSON.stringify(payload) });
+      const requests = [{ ...payload }];
+      if (recurrenceFreq !== "none") {
+        for (let i = 1; i < recurrenceCount; i++) {
+          const nextDate = recurrenceFreq === "daily"
+            ? addDays(payload.date, i)
+            : recurrenceFreq === "weekly"
+              ? addDays(payload.date, i * 7)
+              : addMonths(payload.date, i);
+          requests.push({ ...payload, date: nextDate, notes: `${payload.notes || ""}\n(repeat ${recurrenceFreq} #${i + 1})`.trim() });
+        }
+      }
+      await Promise.all(requests.map((req) => api("/api/blocks", { method: "POST", body: JSON.stringify(req) })));
     }
     el.blockForm.reset();
-    el.blockForm.elements.id.value = "";
+    el.recurrenceCountWrap.classList.add("hidden");
     await loadAll();
   } catch (err) {
     alert(err.message);
@@ -410,6 +510,7 @@ el.blockForm.addEventListener("submit", async (e) => {
 el.resetBlock.addEventListener("click", () => {
   el.blockForm.reset();
   el.blockForm.elements.id.value = "";
+  el.recurrenceCountWrap.classList.add("hidden");
 });
 
 el.importGoogle.addEventListener("click", async () => {
@@ -466,22 +567,22 @@ function renderCalendar() {
 
       const cell = document.createElement("div");
       cell.className = "calendar-cell dense";
-      cell.innerHTML = `<div class="day-num">${day}</div>`;
+      cell.innerHTML = `<div class="day-row"><div class="day-num">${day}</div>${isOwner() ? `<button class="day-add" data-date="${key}">+</button>` : ""}</div>`;
 
-      const visible = items.slice(0, 3);
+      const visible = items.slice(0, 4);
       visible.forEach(({ type, item }) => {
         const chip = document.createElement("button");
-        chip.className = `calendar-chip ${type}`;
+        chip.className = `calendar-chip ${type} ${memberClass(item.ownerUserId)}`;
         const time = type === "block" ? `${item.start}-${item.end}` : `${item.scheduledStart || ""}${item.scheduledEnd ? `-${item.scheduledEnd}` : ""}`;
-        chip.textContent = `${time ? `${time} ` : ""}${item.title}`;
+        chip.innerHTML = `${time ? `<span class="chip-time">${time}</span>` : ""}<span>${escapeHtml(item.title)}</span>`;
         chip.addEventListener("click", () => openCalendarItem(type, item));
         cell.appendChild(chip);
       });
 
-      if (items.length > 3) {
+      if (items.length > 4) {
         const overflow = document.createElement("button");
         overflow.className = "calendar-overflow";
-        overflow.textContent = `+${items.length - 3} more`;
+        overflow.textContent = `+${items.length - 4} more`;
         overflow.addEventListener("click", () => {
           const listing = items.map(({ type, item }) => `<li><button data-pick="${type}:${item.id}">${escapeHtml(item.title)}</button></li>`).join("");
           el.calendarItemBody.innerHTML = `<h3>${key}</h3><ul>${listing}</ul>`;
@@ -499,6 +600,10 @@ function renderCalendar() {
 
       el.calendarGrid.appendChild(cell);
     }
+
+    document.querySelectorAll(".day-add").forEach((btn) => {
+      btn.addEventListener("click", () => quickAddEvent(btn.dataset.date));
+    });
   } else {
     const start = getWeekStart(state.calendarDate);
     const end = new Date(start);
@@ -509,7 +614,7 @@ function renderCalendar() {
     el.weekGrid.classList.remove("hidden");
     el.weekGrid.innerHTML = "";
 
-    const hours = Array.from({ length: 14 }, (_, i) => i + 7);
+    const hours = Array.from({ length: 16 }, (_, i) => i + 6);
     const days = Array.from({ length: 7 }, (_, i) => {
       const d = new Date(start);
       d.setDate(start.getDate() + i);
@@ -538,7 +643,7 @@ function renderCalendar() {
 
         slotItems.forEach(({ type, item }) => {
           const chip = document.createElement("button");
-          chip.className = `week-chip ${type}`;
+          chip.className = `week-chip ${type} ${memberClass(item.ownerUserId)}`;
           chip.textContent = `${(item.start || item.scheduledStart || "")} ${item.title}`;
           chip.addEventListener("click", () => openCalendarItem(type, item));
           slot.appendChild(chip);
@@ -559,6 +664,7 @@ function openCalendarItem(type, item) {
     el.calendarItemBody.innerHTML = `
       <h3>${escapeHtml(item.title)}</h3>
       <p class="muted">${item.date} · ${item.start}-${item.end} · source: ${item.source || "local"}</p>
+      <p class="muted">Type: ${item.eventType || "family"} · Owner: ${escapeHtml(userDisplay(item.ownerUserId))}</p>
       <p>${escapeHtml(item.notes || "")}</p>
       ${linked ? `<p><strong>Linked task:</strong> ${escapeHtml(linked.title)}</p>` : ""}
       <div class="actions"><button id="editBlockFromCalendar" ${!isOwner() ? "disabled" : ""}>Edit Block</button><button class="danger" id="deleteBlockFromCalendar" ${!isOwner() ? "disabled" : ""}>Delete</button></div>
@@ -572,6 +678,8 @@ function openCalendarItem(type, item) {
       el.blockForm.elements.end.value = item.end;
       el.blockForm.elements.notes.value = item.notes || "";
       el.blockForm.elements.linkedCardId.value = item.linkedCardId || "";
+      el.blockForm.elements.eventType.value = item.eventType || "family";
+      el.blockForm.elements.ownerUserId.value = item.ownerUserId || "";
       el.calendarItemModal.close();
     });
 
@@ -583,7 +691,8 @@ function openCalendarItem(type, item) {
   } else {
     el.calendarItemBody.innerHTML = `
       <h3>${escapeHtml(item.title)}</h3>
-      <p class="muted">Lane: ${item.lane}</p>
+      <p class="muted">Lane: ${item.lane} · Status: ${statusLabels[item.taskStatus || "todo"]}</p>
+      <p class="muted">Owner: ${escapeHtml(userDisplay(item.ownerUserId))}</p>
       <p>${escapeHtml(item.description || item.notes || "")}</p>
       <p class="muted">Decision context: ${escapeHtml(item.decisionContext || "none")}</p>
       <div class="actions"><button id="openTaskFromCalendar">Open Task</button></div>
@@ -629,6 +738,24 @@ el.viewWeek.addEventListener("click", () => {
   el.viewMonth.classList.remove("active");
   renderCalendar();
 });
+
+el.quickAddEvent.addEventListener("click", () => quickAddEvent());
+el.quickAddTask.addEventListener("click", () => quickAddTask());
+
+function quickAddEvent(date = new Date().toISOString().slice(0, 10)) {
+  if (!isOwner()) return;
+  document.querySelector('[data-tab="calendar"]').click();
+  el.blockForm.elements.id.value = "";
+  el.blockForm.elements.title.focus();
+  el.blockForm.elements.date.value = date;
+  el.blockForm.elements.start.value ||= "09:00";
+  el.blockForm.elements.end.value ||= "10:00";
+}
+
+function quickAddTask(date = new Date().toISOString().slice(0, 10)) {
+  if (!isOwner()) return;
+  openCardModal({ lane: "Today", scheduledDate: date, scheduledStart: "09:00", scheduledEnd: "09:30", taskStatus: "todo" });
+}
 
 function renderReview() {
   el.reviewQueue.innerHTML = state.reviewQueue.length ? "" : `<p class="muted">No pending reviews 🎉</p>`;
@@ -677,13 +804,24 @@ function renderReview() {
 async function refreshConflicts() {
   try {
     const { conflicts } = await api("/api/insights/conflicts");
+    state.conflicts = conflicts;
     el.conflictList.innerHTML = conflicts.length ? "" : `<p class="muted">No conflicts detected.</p>`;
     conflicts.forEach((conf) => {
       const row = document.createElement("article");
       row.className = "feedback-item";
-      row.innerHTML = `<strong>${escapeHtml(conf.date)}</strong><div>${escapeHtml(conf.a.title)} ↔ ${escapeHtml(conf.b.title)}</div><div class="muted">${escapeHtml(conf.suggestion)}</div>`;
+      row.innerHTML = `
+        <div class="conflict-head"><strong>${escapeHtml(conf.date)}</strong><span class="status-chip status-blocked">Conflict</span></div>
+        <div>${escapeHtml(conf.a.title)} ↔ ${escapeHtml(conf.b.title)}</div>
+        <div class="muted">Hint: ${escapeHtml(conf.suggestion)}</div>
+        <div class="actions"><button data-action="reschedule" data-id="${conf.b.id}">Reschedule ${escapeHtml(conf.b.title)}</button></div>
+      `;
+      row.querySelector('[data-action="reschedule"]')?.addEventListener("click", () => {
+        const task = state.cards.find((c) => c.id === conf.b.id);
+        if (task) openCardModal(task);
+      });
       el.conflictList.appendChild(row);
     });
+    renderTodayCommand();
   } catch (e) {
     alert(e.message);
   }
@@ -717,6 +855,33 @@ async function refreshCouncil() {
   } catch (e) {
     alert(e.message);
   }
+}
+
+function renderTodayCommand() {
+  const today = new Date().toISOString().slice(0, 10);
+  const events = state.blocks.filter((b) => b.date === today).sort((a, b) => a.start.localeCompare(b.start)).slice(0, 5);
+  const tasks = state.cards.filter((c) => c.scheduledDate === today && c.lane !== "Done").slice(0, 6);
+  const conflicts = state.conflicts.filter((c) => c.date === today).slice(0, 3);
+
+  el.todayCommand.innerHTML = `
+    <article class="today-card">
+      <h3>Today command center</h3>
+      <div class="command-grid">
+        <section>
+          <h4>Next events</h4>
+          ${events.length ? events.map((e) => `<div class="command-row"><span>${e.start}-${e.end}</span><strong>${escapeHtml(e.title)}</strong></div>`).join("") : '<p class="muted">No events yet.</p>'}
+        </section>
+        <section>
+          <h4>Due tasks</h4>
+          ${tasks.length ? tasks.map((t) => `<div class="command-row"><span>${t.scheduledStart || "--:--"}</span><strong>${escapeHtml(t.title)}</strong></div>`).join("") : '<p class="muted">No scheduled tasks.</p>'}
+        </section>
+        <section>
+          <h4>Conflicts</h4>
+          ${conflicts.length ? conflicts.map((c) => `<div class="command-row"><span>⚠</span><strong>${escapeHtml(c.a.title)} / ${escapeHtml(c.b.title)}</strong></div>`).join("") : '<p class="muted">No collisions today.</p>'}
+        </section>
+      </div>
+    </article>
+  `;
 }
 
 el.refreshConflicts.addEventListener("click", refreshConflicts);
