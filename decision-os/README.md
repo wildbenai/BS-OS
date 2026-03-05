@@ -15,10 +15,12 @@ Standalone personal operating system for decisions, task flow, planning blocks, 
 - Runtime actor switching in UI (Group + Access tab) via `x-user-id`, `x-group-id` headers.
 
 ### Epic 2 — Calendar week+month UX
-- Month view: dense day cells with overflow indicator (`+N more`).
-- Week view: detailed slot grid (07:00–20:00) with task/block overlays.
+- Month view: denser day cells, per-day quick-add (`+`) and overflow indicator (`+N more`).
+- Week view: detailed slot grid (06:00–21:00) with task/block overlays.
+- Calendar toolbar quick-add: `+ Event` and `+ Task` (reduced clicks).
 - Click any item to open linked task/block details.
-- Blocks support `linkedCardId` and `source/sourceId` labels.
+- Blocks support `linkedCardId`, `source/sourceId`, `eventType`, and `ownerUserId`.
+- Recurring event UX in block form (`daily` / `weekly` / `monthly` for N occurrences).
 
 ### Epic 3 — Review-linked completion hardening
 - Robust Done→Review intercept:
@@ -40,10 +42,18 @@ Standalone personal operating system for decisions, task flow, planning blocks, 
 - Write-back hard-disabled (`writeEnabled: false`).
 
 ### Should/Killer items implemented
-- Conflict detection suggestions: `GET /api/insights/conflicts`.
+- Today command center panel in Calendar tab:
+  - next events
+  - due tasks
+  - same-day conflicts summary
+- Conflict detection suggestions: `GET /api/insights/conflicts` with stronger action hints.
 - Night-before planner pass: `POST /api/planner/night-before`.
 - Decision-linked calendar context via `card.decisionContext` and calendar details.
 - Council-assisted planning summary hooks: `GET /api/planner/council-summary`.
+- Inline productivity UX:
+  - double-click card title for inline rename
+  - one-click `Today` / `Done` actions on board cards
+  - card-level `taskStatus` and `ownerUserId` metadata persisted server-side.
 
 ## Run
 

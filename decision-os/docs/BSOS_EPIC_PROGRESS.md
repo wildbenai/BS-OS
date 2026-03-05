@@ -8,10 +8,13 @@ Status: ✅ implemented
 - No outbound invite/messaging flow implemented.
 
 ## Epic 2 — Calendar week+month UX
-Status: ✅ implemented
-- New week view with hour-slot overlays.
-- Month view compact rendering + overflow indicators.
-- Click-through to task/block detail.
+Status: ✅ implemented + productized polish sprint
+- New week view with hour-slot overlays (expanded 06:00–21:00 readability).
+- Month view compact rendering + overflow indicators + per-day quick add.
+- Calendar toolbar quick add controls (`+ Event`, `+ Task`).
+- Recurring event UX (daily/weekly/monthly, occurrence count in UI).
+- Click-through to task/block detail with owner/event type context.
+- Added Today Command Center panel (events, due tasks, conflicts).
 
 ## Epic 3 — Review-linked completion loop hardening
 Status: ✅ implemented
