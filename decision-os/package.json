@@ -4,8 +4,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "start": "node server/index.js",
-    "dev": "node --watch server/index.js",
+    "start": "PORT=3100 node server/index.js",
+    "dev": "PORT=3100 node --watch server/index.js",
     "export": "node scripts/export_store.js",
     "import": "node scripts/import_store.js"
   },
