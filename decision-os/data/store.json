@@ -1,5 +1,156 @@
 {
-  "cards": [],
-  "blocks": [],
-  "feedback": []
+  "cards": [
+    {
+      "id": "card_1772543212250_yi9cu6",
+      "title": "Define weekly planning ritual",
+      "notes": "Night-before plan, flexible morning adjust need thsi to be",
+      "lane": "Inbox",
+      "createdAt": "2026-03-03T13:06:52.250Z",
+      "updatedAt": "2026-03-05T01:49:25.568Z"
+    },
+    {
+      "id": "card_1772543212259_4en20h",
+      "title": "Review trading gate report",
+      "notes": "Confirm PASS/FAIL and risk actions",
+      "lane": "Done",
+      "createdAt": "2026-03-03T13:06:52.259Z",
+      "updatedAt": "2026-03-05T01:46:57.181Z"
+    },
+    {
+      "id": "card_1772543212262_2g35ct",
+      "title": "Capture one key decision + outcome",
+      "notes": "Start calibration loop habit",
+      "lane": "Doing",
+      "createdAt": "2026-03-03T13:06:52.262Z",
+      "updatedAt": "2026-03-05T01:36:44.258Z"
+    },
+    {
+      "id": "card_1772543213305_6yczlx",
+      "title": "Browser test card",
+      "notes": "Created by browser harness",
+      "lane": "Inbox",
+      "createdAt": "2026-03-03T13:06:53.305Z",
+      "updatedAt": "2026-03-03T13:06:53.305Z"
+    },
+    {
+      "id": "card_1772675303965_6ckx1r",
+      "title": "Fix open claw issue",
+      "notes": "",
+      "lane": "Done",
+      "createdAt": "2026-03-05T01:48:23.965Z",
+      "updatedAt": "2026-03-05T01:50:51.425Z"
+    },
+    {
+      "id": "card_1772676816471_oocfou",
+      "title": "Finalize portability parity checklist + run restore dry-run",
+      "notes": "Produce pass/fail checklist and execute one restore simulation.",
+      "lane": "Today",
+      "createdAt": "2026-03-05T02:13:36.471192Z",
+      "updatedAt": "2026-03-05T02:13:36.471192Z"
+    },
+    {
+      "id": "card_1772676816471_ezde9k",
+      "title": "Repo hygiene pass (ignore rules + artifact retention)",
+      "notes": "Quarantine logs/screenshots/state dumps; keep repo clean and reproducible.",
+      "lane": "Today",
+      "createdAt": "2026-03-05T02:13:36.471192Z",
+      "updatedAt": "2026-03-05T02:13:36.471192Z"
+    },
+    {
+      "id": "card_1772676816471_94h1rw",
+      "title": "Stabilize browser operator fallback policy",
+      "notes": "Define primary/fallback execution path with explicit failure thresholds.",
+      "lane": "Today",
+      "createdAt": "2026-03-05T02:13:36.471192Z",
+      "updatedAt": "2026-03-05T02:13:36.471192Z"
+    },
+    {
+      "id": "card_1772676816471_6s2xwt",
+      "title": "Decision OS: close open card hygiene",
+      "notes": "Archive stale test cards; rewrite unclear cards into action format.",
+      "lane": "Today",
+      "createdAt": "2026-03-05T02:13:36.471192Z",
+      "updatedAt": "2026-03-05T02:13:36.471192Z"
+    },
+    {
+      "id": "card_1772676816471_irqj8i",
+      "title": "Publish weekly front RAG review",
+      "notes": "Keep/Kill/Test decision per front with owner + next checkpoint.",
+      "lane": "Today",
+      "createdAt": "2026-03-05T02:13:36.471192Z",
+      "updatedAt": "2026-03-05T02:13:36.471192Z"
+    },
+    {
+      "id": "card_1772676816471_8vogv0",
+      "title": "Define trading_hi activation criteria",
+      "notes": "Set minimum liquidity/spread/time-window conditions before promoting.",
+      "lane": "This Week",
+      "createdAt": "2026-03-05T02:13:36.471192Z",
+      "updatedAt": "2026-03-05T02:13:36.471192Z"
+    },
+    {
+      "id": "card_1772676816471_lrn1oh",
+      "title": "Night-before planning ritual v1",
+      "notes": "Lock 10-minute flow and enforce Today cap discipline.",
+      "lane": "This Week",
+      "createdAt": "2026-03-05T02:13:36.471192Z",
+      "updatedAt": "2026-03-05T02:13:36.471192Z"
+    },
+    {
+      "id": "card_1772676816471_t1j2vq",
+      "title": "Decision log standardization",
+      "notes": "Require source pointers on high-impact decisions.",
+      "lane": "This Week",
+      "createdAt": "2026-03-05T02:13:36.471192Z",
+      "updatedAt": "2026-03-05T02:13:36.471192Z"
+    }
+  ],
+  "blocks": [
+    {
+      "id": "block_1772543213467_03vypi",
+      "title": "Focus block",
+      "date": "2026-03-04",
+      "start": "09:00",
+      "end": "10:30",
+      "notes": "Deep work",
+      "createdAt": "2026-03-03T13:06:53.467Z"
+    }
+  ],
+  "feedback": [
+    {
+      "id": "fb_1772542963033_geiw2s",
+      "mode": "emoji",
+      "value": "\ud83d\ude00",
+      "note": "",
+      "createdAt": "2026-03-03T13:02:43.033Z"
+    },
+    {
+      "id": "fb_1772542966405_ghjp37",
+      "mode": "emoji",
+      "value": "\ud83d\ude00",
+      "note": "",
+      "createdAt": "2026-03-03T13:02:46.405Z"
+    },
+    {
+      "id": "fb_1772543213582_8i05pf",
+      "mode": "emoji",
+      "value": "\ud83d\ude42",
+      "note": "Harness feedback pass",
+      "createdAt": "2026-03-03T13:06:53.582Z"
+    },
+    {
+      "id": "fb_1772543213620_fbaboz",
+      "mode": "yesno",
+      "value": "Yes",
+      "note": "",
+      "createdAt": "2026-03-03T13:06:53.621Z"
+    },
+    {
+      "id": "fb_1772543213650_tensdi",
+      "mode": "score",
+      "value": "4",
+      "note": "",
+      "createdAt": "2026-03-03T13:06:53.650Z"
+    }
+  ]
 }
