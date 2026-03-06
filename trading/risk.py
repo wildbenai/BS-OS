@@ -18,6 +18,7 @@ def check_risk(
     allow_short: bool,
     max_position_usd: float,
     max_open_positions: int,
+    max_symbol_qty: int,
     open_positions: list[dict],
     day_pl_usd: float,
     max_daily_loss_usd: float,
@@ -39,6 +40,18 @@ def check_risk(
         has_symbol = any(p.get("symbol") == symbol for p in open_positions)
         if not has_symbol:
             return RiskDecision(False, "open_positions_cap_exceeded")
+
+    if side == "buy":
+        current_qty = 0.0
+        for p in open_positions:
+            if p.get("symbol") == symbol:
+                try:
+                    current_qty = float(p.get("qty", 0))
+                except Exception:
+                    current_qty = 0.0
+                break
+        if current_qty + qty > max_symbol_qty:
+            return RiskDecision(False, "symbol_qty_cap_exceeded")
 
     if day_pl_usd <= -abs(max_daily_loss_usd):
         return RiskDecision(False, "daily_loss_cap_hit")

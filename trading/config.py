@@ -26,6 +26,7 @@ class Settings:
     max_position_usd: float = float(os.getenv("MAX_POSITION_USD", "500"))
     max_daily_loss_usd: float = float(os.getenv("MAX_DAILY_LOSS_USD", "300"))
     max_open_positions: int = int(os.getenv("MAX_OPEN_POSITIONS", "3"))
+    max_symbol_qty: int = int(os.getenv("MAX_SYMBOL_QTY", "20"))
 
     allowed_symbols: tuple[str, ...] = tuple(s.strip().upper() for s in os.getenv("ALLOWED_SYMBOLS", "SPY,QQQ").split(",") if s.strip())
     default_symbol: str = os.getenv("DEFAULT_SYMBOL", "SPY").upper()

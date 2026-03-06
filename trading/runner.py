@@ -121,6 +121,7 @@ def run_once(dry_run: bool = False):
             allow_short=cfg.allow_short,
             max_position_usd=cfg.max_position_usd,
             max_open_positions=cfg.max_open_positions,
+            max_symbol_qty=cfg.max_symbol_qty,
             open_positions=positions,
             day_pl_usd=day_pl,
             max_daily_loss_usd=cfg.max_daily_loss_usd,
