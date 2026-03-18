@@ -8,10 +8,11 @@ const state = {
   identity: null, users: [], memberships: [], members: [], conflicts: [],
   reviewBatchMode: false, reviewCursor: 0,
   calendarMemberFilter: localStorage.getItem("decisionos.calendarMemberFilter") || "",
+  themeQuickPreview: localStorage.getItem("decisionos.themeQuickPreview") || "auto",
   actor: { userId: localStorage.getItem("decisionos.userId") || "user_owner", groupId: localStorage.getItem("decisionos.groupId") || "group_family" }
 };
 
-const el = Object.fromEntries(["boardLanes","todayBadge","identityBadge","cardModal","cardForm","cancelCard","detailModal","detailBody","closeDetail","blockForm","resetBlock","importGoogle","calendarLabel","calendarGrid","weekGrid","dayAgenda","calendarPrev","calendarNext","viewMonth","viewWeek","viewDay","calendarItemModal","calendarItemBody","closeCalendarItem","reviewQueue","reviewResults","defaultReviewMode","conflictList","nightBeforeList","councilSummary","refreshConflicts","runNightBefore","refreshCouncil","actingUserId","actingGroupId","saveActor","usersList","membershipsList","placeholderName","placeholderRole","createPlaceholder","todayCommand","familyCalendarTab","familyCommandCenter","quickAddEvent","quickAddTask","recurrenceFreq","recurrenceCountWrap","cardOwnerUserId","blockOwnerUserId","reviewBatchToggle","reviewBatchApply","calendarMemberFilter","printWeeklyPreview","printMonthlyPreview","memberSettings"].map((id) => [camel(id), document.getElementById(id)]));
+const el = Object.fromEntries(["boardLanes","todayBadge","identityBadge","cardModal","cardForm","cancelCard","detailModal","detailBody","closeDetail","blockForm","resetBlock","importGoogle","calendarLabel","calendarGrid","weekGrid","dayAgenda","calendarPrev","calendarNext","viewMonth","viewWeek","viewDay","calendarItemModal","calendarItemBody","closeCalendarItem","reviewQueue","reviewResults","defaultReviewMode","themeQuickPreview","conflictList","nightBeforeList","councilSummary","refreshConflicts","runNightBefore","refreshCouncil","actingUserId","actingGroupId","saveActor","usersList","membershipsList","placeholderName","placeholderRole","createPlaceholder","todayCommand","familyCalendarTab","familyCommandCenter","quickAddEvent","quickAddTask","recurrenceFreq","recurrenceCountWrap","cardOwnerUserId","blockOwnerUserId","reviewBatchToggle","reviewBatchApply","calendarMemberFilter","printWeeklyPreview","printMonthlyPreview","memberSettings"].map((id) => [camel(id), document.getElementById(id)]));
 function camel(s){return s.replace(/-([a-z])/g,(_,c)=>c.toUpperCase())}
 
 const modeLabels = { yesno: "Yes / No", score: "1-5", emoji: "Emoji" };
@@ -61,6 +62,13 @@ function memberThemeClass(id) { return `theme-${normalizeTheme(memberProfile(id)
 function applyActiveFamilyTheme() {
   const cls = Array.from(document.body.classList).filter((c)=>c.startsWith('theme-page-'));
   cls.forEach((c)=>document.body.classList.remove(c));
+
+  const preview = normalizeTheme(state.themeQuickPreview || 'auto');
+  if (preview && preview !== 'auto' && preview !== 'default') {
+    document.body.classList.add(`theme-page-${preview}`);
+    return;
+  }
+
   if (!state.calendarMemberFilter) return;
   const m = state.members.find((x)=>x.userId===state.calendarMemberFilter);
   if (!m) return;
@@ -83,6 +91,7 @@ function triggerCompleteEffect(ownerUserId, anchorEl) {
 function render() {
   el.todayBadge.textContent = `Today ${todayCount()}/${state.todayCap}`;
   el.identityBadge.textContent = `as ${state.identity?.role || "member"} · ${state.actor.userId}`;
+  if (el.themeQuickPreview) el.themeQuickPreview.value = state.themeQuickPreview || 'auto';
   hydrateOwnerSelects();
   hydrateMemberFilter();
   renderDefaultReviewMode(); renderBoard(); renderCalendar(); renderReview(); renderGroupAccess(); renderFamilyCommandCenter(); applyActiveFamilyTheme();
@@ -337,6 +346,7 @@ function setCalView(v){state.calendarView=v; [el.viewMonth,el.viewWeek,el.viewDa
 
 el.quickAddEvent.addEventListener("click",()=>quickAddEvent()); el.quickAddTask.addEventListener("click",()=>quickAddTask());
 el.calendarMemberFilter?.addEventListener("change", async ()=>{ state.calendarMemberFilter = el.calendarMemberFilter.value; localStorage.setItem("decisionos.calendarMemberFilter", state.calendarMemberFilter); await loadAll(); applyActiveFamilyTheme(); });
+el.themeQuickPreview?.addEventListener("change", ()=>{ state.themeQuickPreview = el.themeQuickPreview.value || 'auto'; localStorage.setItem('decisionos.themeQuickPreview', state.themeQuickPreview); applyActiveFamilyTheme(); });
 el.printWeeklyPreview?.addEventListener("click", ()=>{
   const weekStart = getWeekStart(state.calendarDate).toISOString().slice(0,10);
   const m = state.calendarMemberFilter ? `&memberId=${encodeURIComponent(state.calendarMemberFilter)}` : "";
