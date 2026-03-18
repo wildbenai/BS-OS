@@ -38,11 +38,12 @@ Standalone personal operating system for decisions, task flow, planning blocks, 
 - Prompt templates in settings (`quick`, `reflect`, `decision`) + configurable default template key.
 - Review queue UX improved with template visibility and richer history panel.
 
-### Epic 3.5 — Kids themes + animations v1
-- Per-member themes: `default`, `unicorn`, `rainbow`, `space`, `dino`.
-- Per-member animation toggle (chip float + completion sparkle).
-- Motion is subtle and disabled automatically for users with `prefers-reduced-motion`.
-- Family settings editor in Group + Access tab for theme / birthday / animation updates.
+### Epic 3.5 — Family visual themes + animations v2
+- Per-member themes: `default` (dark digital base), `wife` (warmer polished glow), `kid-unicorn` (unicorn + rainbow with light-blue focus), `kid-sunshine` (sunshine + fairies with yellow focus).
+- Legacy themes (`unicorn`, `rainbow`, `space`, `dino`) are still accepted and mapped to the new kid theme visuals for compatibility.
+- Per-member animation toggle (subtle float + gentle theme pulse + completion sparkle).
+- Motion remains lightweight and is disabled automatically for users with `prefers-reduced-motion`.
+- Family settings editor in Group + Access tab controls per-member theme, animation, and birthday.
 
 ### Epic 4 — Google read-first adapter scaffold (safe)
 - Adapter config placeholders under `settings.googleAdapter`.
@@ -76,6 +77,13 @@ npm start
 ```
 
 Open: `http://localhost:3100`
+
+## Assign themes per family member
+
+1. Open **Group + Access** tab.
+2. In **Family member settings**, pick a theme for each member and toggle animations if wanted.
+3. Click **Save** on that member row.
+4. Go to **Family Calendar**: chips/timeline immediately reflect each member’s saved theme.
 
 ## Dev mode
 
