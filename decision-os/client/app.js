@@ -11,7 +11,7 @@ const state = {
   actor: { userId: localStorage.getItem("decisionos.userId") || "user_owner", groupId: localStorage.getItem("decisionos.groupId") || "group_family" }
 };
 
-const el = Object.fromEntries(["boardLanes","todayBadge","identityBadge","cardModal","cardForm","cancelCard","detailModal","detailBody","closeDetail","blockForm","resetBlock","importGoogle","calendarLabel","calendarGrid","weekGrid","dayAgenda","calendarPrev","calendarNext","viewMonth","viewWeek","viewDay","calendarItemModal","calendarItemBody","closeCalendarItem","reviewQueue","reviewResults","defaultReviewMode","conflictList","nightBeforeList","councilSummary","refreshConflicts","runNightBefore","refreshCouncil","actingUserId","actingGroupId","saveActor","usersList","membershipsList","placeholderName","placeholderRole","createPlaceholder","todayCommand","quickAddEvent","quickAddTask","recurrenceFreq","recurrenceCountWrap","cardOwnerUserId","blockOwnerUserId","reviewBatchToggle","reviewBatchApply","calendarMemberFilter","printWeeklyPreview","printMonthlyPreview"].map((id) => [camel(id), document.getElementById(id)]));
+const el = Object.fromEntries(["boardLanes","todayBadge","identityBadge","cardModal","cardForm","cancelCard","detailModal","detailBody","closeDetail","blockForm","resetBlock","importGoogle","calendarLabel","calendarGrid","weekGrid","dayAgenda","calendarPrev","calendarNext","viewMonth","viewWeek","viewDay","calendarItemModal","calendarItemBody","closeCalendarItem","reviewQueue","reviewResults","defaultReviewMode","conflictList","nightBeforeList","councilSummary","refreshConflicts","runNightBefore","refreshCouncil","actingUserId","actingGroupId","saveActor","usersList","membershipsList","placeholderName","placeholderRole","createPlaceholder","todayCommand","familyCalendarTab","familyCommandCenter","quickAddEvent","quickAddTask","recurrenceFreq","recurrenceCountWrap","cardOwnerUserId","blockOwnerUserId","reviewBatchToggle","reviewBatchApply","calendarMemberFilter","printWeeklyPreview","printMonthlyPreview","memberSettings"].map((id) => [camel(id), document.getElementById(id)]));
 function camel(s){return s.replace(/-([a-z])/g,(_,c)=>c.toUpperCase())}
 
 const modeLabels = { yesno: "Yes / No", score: "1-5", emoji: "Emoji" };
@@ -39,15 +39,27 @@ async function loadAll() {
 function isOwner() { return state.identity?.role === "owner"; }
 function userDisplay(id) { return state.users.find((u) => u.id === id)?.displayName || id || "Unassigned"; }
 function memberClass(id) { return `member-${(id || "none").toLowerCase().replace(/[^a-z0-9]/g, "-")}`; }
+function memberProfile(id) { return state.members.find((m) => m.userId === id); }
+function memberThemeClass(id) { return `theme-${memberProfile(id)?.theme || "default"}`; }
+function memberAnimEnabled(id) { return memberProfile(id)?.animationsEnabled !== false; }
 function escapeHtml(v) { return String(v || "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#039;"); }
 function todayCount() { return state.cards.filter((c) => c.lane === "Today").length; }
+
+function triggerCompleteEffect(ownerUserId, anchorEl) {
+  if (!memberAnimEnabled(ownerUserId)) return;
+  const burst = document.createElement("span");
+  burst.className = `complete-burst ${memberThemeClass(ownerUserId)}`;
+  burst.textContent = "✨";
+  anchorEl.appendChild(burst);
+  setTimeout(() => burst.remove(), 700);
+}
 
 function render() {
   el.todayBadge.textContent = `Today ${todayCount()}/${state.todayCap}`;
   el.identityBadge.textContent = `as ${state.identity?.role || "member"} · ${state.actor.userId}`;
   hydrateOwnerSelects();
   hydrateMemberFilter();
-  renderDefaultReviewMode(); renderBoard(); renderCalendar(); renderReview(); renderGroupAccess(); renderTodayCommand();
+  renderDefaultReviewMode(); renderBoard(); renderCalendar(); renderReview(); renderGroupAccess(); renderFamilyCommandCenter();
 }
 
 function hydrateMemberFilter() {
@@ -104,7 +116,7 @@ function renderCard(card) {
   tpl.querySelector('[data-action="open"]').addEventListener("click", () => openDetail(card.id));
   tpl.querySelector('[data-action="edit"]').addEventListener("click", () => openCardModal(card));
   tpl.querySelector('[data-action="quick-today"]').addEventListener("click", () => moveCard(card.id, "Today"));
-  tpl.querySelector('[data-action="quick-done"]').addEventListener("click", () => moveCard(card.id, "Done"));
+  tpl.querySelector('[data-action="quick-done"]').addEventListener("click", async () => { triggerCompleteEffect(card.ownerUserId, tpl); await moveCard(card.id, "Done"); });
   tpl.querySelector('[data-action="delete"]').addEventListener("click", async () => { if (!isOwner()) return; if (!confirm("Delete card?")) return; await api(`/api/cards/${card.id}`, { method: "DELETE" }); await loadAll(); });
   if (!isOwner()) tpl.querySelectorAll("button").forEach((b) => b.disabled = true);
   return tpl;
@@ -190,7 +202,7 @@ function renderMonth() {
     const date=new Date(y,m,day); const key=date.toISOString().slice(0,10);
     const items=[...state.blocks.filter((b)=>b.date===key).map((x)=>({type:"block",item:x})), ...state.cards.filter((c)=>c.scheduledDate===key).map((x)=>({type:"task",item:x}))].sort((a,b)=>(a.item.start||a.item.scheduledStart||"99:99").localeCompare(b.item.start||b.item.scheduledStart||"99:99"));
     const cell=document.createElement("div"); cell.className="calendar-cell dense"; cell.innerHTML=`<div class="day-row"><div class="day-num">${day}</div>${isOwner()?`<button class="day-add" data-date="${key}">+</button>`:""}</div>`;
-    items.slice(0,4).forEach(({type,item})=>{const chip=document.createElement("button"); chip.className=`calendar-chip ${type} ${memberClass(item.ownerUserId)}`; chip.textContent=`${item.start||item.scheduledStart||""} ${item.title}`; chip.addEventListener("click",()=>openCalendarItem(type,item)); cell.appendChild(chip);});
+    items.slice(0,4).forEach(({type,item})=>{const chip=document.createElement("button"); chip.className=`calendar-chip ${type} ${memberClass(item.ownerUserId)} ${memberThemeClass(item.ownerUserId)} ${memberAnimEnabled(item.ownerUserId)?"anim-on":""}`; chip.textContent=`${item.start||item.scheduledStart||""} ${item.title}`; chip.addEventListener("click",()=>openCalendarItem(type,item)); cell.appendChild(chip);});
     el.calendarGrid.appendChild(cell);
   }
   document.querySelectorAll(".day-add").forEach((btn)=>btn.addEventListener("click",()=>quickAddEvent(btn.dataset.date)));
@@ -238,7 +250,7 @@ function renderWeek() {
       slot.addEventListener("mousedown", () => startCreate(slot)); slot.addEventListener("mouseenter", () => moveCreate(slot));
       const slotItems=[...state.blocks.filter((b)=>b.date===key&&Number((b.start||"00:00").slice(0,2))===hour).map((b)=>({type:"block",item:b})), ...state.cards.filter((c)=>c.scheduledDate===key&&Number((c.scheduledStart||"00:00").slice(0,2))===hour).map((c)=>({type:"task",item:c}))];
       slotItems.forEach(({type,item})=>{
-        const chip=document.createElement("button"); chip.className=`week-chip ${type} ${memberClass(item.ownerUserId)}`; chip.textContent=`${item.start||item.scheduledStart||""} ${item.title}`; chip.draggable = isOwner();
+        const chip=document.createElement("button"); chip.className=`week-chip ${type} ${memberClass(item.ownerUserId)} ${memberThemeClass(item.ownerUserId)} ${memberAnimEnabled(item.ownerUserId)?"anim-on":""}`; chip.textContent=`${item.start||item.scheduledStart||""} ${item.title}`; chip.draggable = isOwner();
         chip.addEventListener("click",()=>openCalendarItem(type,item));
         chip.addEventListener("dragstart",(e)=>e.dataTransfer.setData("text/plain", JSON.stringify({type,id:item.id,from:type==="block"?item.start:item.scheduledStart,to:type==="block"?item.end:item.scheduledEnd})));
         slot.appendChild(chip);
@@ -272,7 +284,7 @@ function renderDay() {
   el.dayAgenda.innerHTML = byMember.size ? "" : `<p class="muted">No scheduled items.</p>`;
   for (const [member, rows] of byMember.entries()) {
     const block = document.createElement("article"); block.className = "feedback-item";
-    block.innerHTML = `<h4>${escapeHtml(userDisplay(member))}</h4><div class="timeline">${rows.map((r)=>`<button class="timeline-item ${r.type}" data-open="${r.type}:${r.id}" style="left:${(toMin(r.start||"00:00")/1440)*100}%;width:${Math.max(4,((toMin(r.end||r.start||"00:00")-toMin(r.start||"00:00"))/1440)*100)}%">${escapeHtml(r.start||"--:--")} ${escapeHtml(r.title)}</button>`).join("")}</div>`;
+    block.innerHTML = `<h4>${escapeHtml(userDisplay(member))}</h4><div class="timeline">${rows.map((r)=>`<button class="timeline-item ${r.type} ${memberThemeClass(r.owner)} ${memberAnimEnabled(r.owner)?"anim-on":""}" data-open="${r.type}:${r.id}" style="left:${(toMin(r.start||"00:00")/1440)*100}%;width:${Math.max(4,((toMin(r.end||r.start||"00:00")-toMin(r.start||"00:00"))/1440)*100)}%">${escapeHtml(r.start||"--:--")} ${escapeHtml(r.title)}</button>`).join("")}</div>`;
     block.querySelectorAll("[data-open]").forEach((btn)=>btn.addEventListener("click",()=>{const [type,id]=btn.dataset.open.split(":"); const item=type==="block"?state.blocks.find((b)=>b.id===id):state.cards.find((c)=>c.id===id); openCalendarItem(type,item);}));
     el.dayAgenda.appendChild(block);
   }
@@ -309,7 +321,7 @@ el.printMonthlyPreview?.addEventListener("click", ()=>{
   const m = state.calendarMemberFilter ? `&memberId=${encodeURIComponent(state.calendarMemberFilter)}` : "";
   window.open(`/api/print/monthly?month=${month}${m}&format=html`, "_blank");
 });
-function quickAddEvent(date=new Date().toISOString().slice(0,10)){if(!isOwner())return; document.querySelector('[data-tab="calendar"]').click(); el.blockForm.elements.id.value=""; el.blockForm.elements.date.value=date; el.blockForm.elements.start.value||="09:00"; el.blockForm.elements.end.value||="10:00"; el.blockForm.elements.title.focus();}
+function quickAddEvent(date=new Date().toISOString().slice(0,10)){if(!isOwner())return; document.querySelector('[data-tab="familyCalendar"]')?.click(); el.blockForm.elements.id.value=""; el.blockForm.elements.date.value=date; el.blockForm.elements.start.value||="09:00"; el.blockForm.elements.end.value||="10:00"; el.blockForm.elements.title.focus();}
 function quickAddTask(date=new Date().toISOString().slice(0,10)){if(!isOwner())return; openCardModal({ lane:"Today", scheduledDate:date, scheduledStart:"09:00", scheduledEnd:"09:30", taskStatus:"todo" });}
 
 function renderReview() {
@@ -360,12 +372,12 @@ async function refreshConflicts() {
     row.querySelectorAll("[data-apply]").forEach((btn)=>btn.addEventListener("click", async ()=>{const [conflictId, actionType]=btn.dataset.apply.split(":"); await api('/api/insights/conflicts/apply',{method:'POST',body:JSON.stringify({conflictId,actionType})}); await loadAll(); await refreshConflicts();}));
     el.conflictList.appendChild(row);
   });
-  renderTodayCommand();
+  renderFamilyCommandCenter();
 }
 
 async function runNightBefore(){const plan=await api('/api/planner/night-before',{method:'POST',body:'{}'}); el.nightBeforeList.innerHTML = plan.suggestions.length?plan.suggestions.map((s)=>`<article class="feedback-item"><strong>${escapeHtml(s.title)}</strong><div>→ ${s.suggestedLane} ${s.suggestedStart}-${s.suggestedEnd}</div></article>`).join(''):"<p class='muted'>No unscheduled work found.</p>";}
 async function refreshCouncil(){const data=await api('/api/planner/council-summary'); el.councilSummary.innerHTML=Object.entries(data.summary||{}).map(([k,v])=>`<article class="feedback-item"><strong>${k}</strong><div>${escapeHtml(v)}</div></article>`).join('');}
-function renderTodayCommand(){const today=new Date().toISOString().slice(0,10); const events=state.blocks.filter((b)=>b.date===today).sort((a,b)=>a.start.localeCompare(b.start)).slice(0,5); const tasks=state.cards.filter((c)=>c.scheduledDate===today&&c.lane!=="Done").slice(0,6); const conflicts=state.conflicts.filter((c)=>c.date===today).slice(0,3); el.todayCommand.innerHTML = `<article class="today-card"><h3>Today command center</h3><div class="command-grid"><section><h4>Next events</h4>${events.length?events.map((e)=>`<div class="command-row"><span>${e.start}-${e.end}</span><strong>${escapeHtml(e.title)}</strong></div>`).join(""):'<p class="muted">No events yet.</p>'}</section><section><h4>Due tasks</h4>${tasks.length?tasks.map((t)=>`<div class="command-row"><span>${t.scheduledStart||'--:--'}</span><strong>${escapeHtml(t.title)}</strong></div>`).join(""):'<p class="muted">No scheduled tasks.</p>'}</section><section><h4>Conflicts</h4>${conflicts.length?conflicts.map((c)=>`<div class="command-row"><span>⚠</span><strong>${escapeHtml(c.a.title)} / ${escapeHtml(c.b.title)}</strong></div>`).join(""):'<p class="muted">No collisions today.</p>'}</section></div></article>`;}
+function renderFamilyCommandCenter(){const now=Date.now(); const end=now+24*60*60*1000; const birthdays=state.members.filter((m)=>m.birthday&&m.birthday.slice(5)===new Date().toISOString().slice(5)); const upcoming=[...state.blocks.map((b)=>({kind:"event",title:b.title,start:`${b.date}T${b.start||"00:00"}:00`,owner:b.ownerUserId})),...state.cards.filter((c)=>c.scheduledDate&&c.scheduledStart).map((c)=>({kind:"task",title:c.title,start:`${c.scheduledDate}T${c.scheduledStart}:00`,owner:c.ownerUserId}))].map((x)=>({...x,time:new Date(x.start).getTime()})).filter((x)=>x.time>=now&&x.time<=end).sort((a,b)=>a.time-b.time).slice(0,8); const conflicts=state.conflicts.filter((c)=>new Date(`${c.date}T00:00:00`).getTime()<=end).slice(0,4); el.todayCommand.innerHTML = `<article class="today-card"><h3>Family command center · next 24h</h3><div class="command-grid"><section><h4>Highlights</h4>${upcoming.length?upcoming.map((e)=>`<div class="command-row"><span>${new Date(e.time).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}</span><strong>${escapeHtml(e.title)}</strong></div>`).join(""):'<p class="muted">No events in next 24h.</p>'}</section><section><h4>Conflicts</h4>${conflicts.length?conflicts.map((c)=>`<div class="command-row"><span>⚠</span><strong>${escapeHtml(c.a.title)} / ${escapeHtml(c.b.title)}</strong></div>`).join(""):'<p class="muted">No known conflicts.</p>'}</section><section><h4>Birthdays</h4>${birthdays.length?birthdays.map((m)=>`<div class="command-row"><span>🎂</span><strong>${escapeHtml(m.displayName)}</strong></div>`).join(""):'<p class="muted">No birthdays today.</p>'}</section></div></article>`;}
 
 el.refreshConflicts.addEventListener("click", refreshConflicts); el.runNightBefore.addEventListener("click", runNightBefore); el.refreshCouncil.addEventListener("click", refreshCouncil);
 
@@ -373,10 +385,15 @@ function renderGroupAccess() {
   el.actingUserId.value = state.actor.userId; el.actingGroupId.value = state.actor.groupId;
   el.usersList.innerHTML = state.users.map((u)=>`<article class="feedback-item"><strong>${escapeHtml(u.displayName)}</strong><div class="muted">${u.id}</div></article>`).join("");
   el.membershipsList.innerHTML = state.memberships.map((m)=>`<article class="feedback-item"><strong>${m.groupId}</strong><div class="muted">${m.userId} → ${m.role}</div></article>`).join("");
+  el.memberSettings.innerHTML = state.members.map((m)=>`<article class="feedback-item"><strong>${escapeHtml(m.displayName)}</strong><div class="inline"><label>Theme <select data-theme="${m.id}"><option value="default" ${m.theme==="default"?"selected":""}>default</option><option value="unicorn" ${m.theme==="unicorn"?"selected":""}>unicorn</option><option value="rainbow" ${m.theme==="rainbow"?"selected":""}>rainbow</option><option value="space" ${m.theme==="space"?"selected":""}>space</option><option value="dino" ${m.theme==="dino"?"selected":""}>dino</option></select></label><label><input type="checkbox" data-anim="${m.id}" ${m.animationsEnabled!==false?"checked":""}/> Animations</label><label>Birthday <input type="date" data-bday="${m.id}" value="${escapeHtml(m.birthday||"")}"/></label><button data-save-member="${m.id}">Save</button></div></article>`).join("");
+  el.memberSettings.querySelectorAll("[data-save-member]").forEach((btn)=>btn.addEventListener("click", async ()=>{const id=btn.dataset.saveMember; const theme=el.memberSettings.querySelector(`[data-theme="${id}"]`)?.value||"default"; const animationsEnabled=!!el.memberSettings.querySelector(`[data-anim="${id}"]`)?.checked; const birthday=el.memberSettings.querySelector(`[data-bday="${id}"]`)?.value||""; await api(`/api/members/${id}`,{method:"PATCH",body:JSON.stringify({theme,animationsEnabled,birthday})}); await loadAll();}));
 }
+
 el.saveActor.addEventListener("click", async ()=>{state.actor.userId=el.actingUserId.value.trim()||"user_owner"; state.actor.groupId=el.actingGroupId.value.trim()||"group_family"; localStorage.setItem("decisionos.userId", state.actor.userId); localStorage.setItem("decisionos.groupId", state.actor.groupId); await loadAll();});
 el.createPlaceholder.addEventListener("click", async ()=>{try{await api('/api/access/placeholders',{method:'POST',body:JSON.stringify({displayName:el.placeholderName.value.trim(),role:el.placeholderRole.value,groupId:state.actor.groupId})}); el.placeholderName.value=""; await loadAll();}catch(e){alert(e.message);}});
 
-document.querySelectorAll(".tab").forEach((tab) => tab.addEventListener("click", () => { document.querySelectorAll(".tab").forEach((t) => t.classList.remove("active")); document.querySelectorAll(".panel").forEach((p) => p.classList.remove("active")); tab.classList.add("active"); document.getElementById(tab.dataset.tab).classList.add("active"); }));
+function activateTab(tabName){document.querySelectorAll(".tab").forEach((t)=>t.classList.toggle("active", t.dataset.tab===tabName)); document.querySelectorAll(".panel").forEach((p)=>p.classList.toggle("active", p.id===tabName));}
+document.querySelectorAll(".tab").forEach((tab) => tab.addEventListener("click", () => { activateTab(tab.dataset.tab); history.replaceState({},"", tab.dataset.tab==="familyCalendar"?"/family-calendar":"/"); }));
+if (location.pathname.includes("family-calendar") || location.hash==="#family-calendar") activateTab("familyCalendar");
 
 loadAll().then(async ()=>{await Promise.all([refreshConflicts(),runNightBefore(),refreshCouncil()]);}).catch((err)=>alert(err.message));
