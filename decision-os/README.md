@@ -38,11 +38,21 @@ Standalone personal operating system for decisions, task flow, planning blocks, 
 - Prompt templates in settings (`quick`, `reflect`, `decision`) + configurable default template key.
 - Review queue UX improved with template visibility and richer history panel.
 
-### Epic 3.5 — Family visual themes + animations v2
-- Per-member themes: `default` (dark digital base), `wife` (warmer polished glow), `kid-unicorn` (unicorn + rainbow with light-blue focus), `kid-sunshine` (sunshine + fairies with yellow focus).
-- Legacy themes (`unicorn`, `rainbow`, `space`, `dino`) are still accepted and mapped to the new kid theme visuals for compatibility.
-- Per-member animation toggle (subtle float + gentle theme pulse + completion sparkle).
-- Motion remains lightweight and is disabled automatically for users with `prefers-reduced-motion`.
+### Epic 3.5 — Theme System v2 (full visual redesign)
+- Tokenized theme architecture (semantic + component tokens) applied app-wide, not just chip tinting.
+- Distinct per-member theme languages:
+  - `default`: dark digital professional
+  - `wife`: warm, elegant, premium family-friendly
+  - `kid-unicorn`: playful whimsical with strong readability
+  - `kid-sunshine`: bright cheerful yellow/fairy with readability
+- Theme system now styles all major surfaces/components:
+  - top bar, tabs, board lanes/cards
+  - calendar cells/chips/week slots/day timeline
+  - dialogs/modals
+  - review queue/planning cards
+  - buttons/forms/focus states
+- Legacy themes (`unicorn`, `rainbow`, `space`, `dino`) remain accepted and map to modern kid theme families.
+- Per-member animation toggle retained; reduced-motion support now globally suppresses non-essential transitions/animations.
 - Family settings editor in Group + Access tab controls per-member theme, animation, and birthday.
 
 ### Epic 4 — Google read-first adapter scaffold (safe)
@@ -84,6 +94,12 @@ Open: `http://localhost:3100`
 2. In **Family member settings**, pick a theme for each member and toggle animations if wanted.
 3. Click **Save** on that member row.
 4. Go to **Family Calendar**: chips/timeline immediately reflect each member’s saved theme.
+5. Optional: use **Theme Preview** in top bar to preview global visual language across the app shell.
+
+Theme intent docs:
+- `docs/THEME_SYSTEM_V2_RESEARCH_SYNTHESIS.md`
+- `docs/THEME_SYSTEM_V2_VISUAL_QA_CHECKLIST.md`
+- `docs/THEME_SYSTEM_V2_BEFORE_AFTER_NOTES.md`
 
 ## Dev mode
 

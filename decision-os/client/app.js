@@ -63,17 +63,17 @@ function applyActiveFamilyTheme() {
   const cls = Array.from(document.body.classList).filter((c)=>c.startsWith('theme-page-'));
   cls.forEach((c)=>document.body.classList.remove(c));
 
+  let activeTheme = 'default';
   const preview = normalizeTheme(state.themeQuickPreview || 'auto');
-  if (preview && preview !== 'auto' && preview !== 'default') {
-    document.body.classList.add(`theme-page-${preview}`);
-    return;
+
+  if (preview && preview !== 'auto') {
+    activeTheme = preview;
+  } else if (state.calendarMemberFilter) {
+    const m = state.members.find((x)=>x.userId===state.calendarMemberFilter);
+    if (m) activeTheme = normalizeTheme(m.theme || 'default');
   }
 
-  if (!state.calendarMemberFilter) return;
-  const m = state.members.find((x)=>x.userId===state.calendarMemberFilter);
-  if (!m) return;
-  const t = normalizeTheme(m.theme || 'default');
-  if (t !== 'default') document.body.classList.add(`theme-page-${t}`);
+  document.body.classList.add(`theme-page-${activeTheme}`);
 }
 function memberAnimEnabled(id) { return memberProfile(id)?.animationsEnabled !== false; }
 function escapeHtml(v) { return String(v || "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#039;"); }
