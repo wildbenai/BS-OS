@@ -14,13 +14,13 @@ Standalone personal operating system for decisions, task flow, planning blocks, 
   - `POST /api/access/placeholders`.
 - Runtime actor switching in UI (Group + Access tab) via `x-user-id`, `x-group-id` headers.
 
-### Epic 2 — Calendar week+month UX
-- Month view: denser day cells, per-day quick-add (`+`) and overflow indicator (`+N more`).
+### Epic 2 — Family Calendar route + week/month/today UX
+- Dedicated Family Calendar route/view: `/family-calendar` (also available in nav tab).
+- Month view: denser day cells, per-day quick-add (`+`) and household-friendly chips.
 - Week view: detailed slot grid (06:00–21:00) with task/block overlays.
-- Week direct manipulation:
-  - drag across slots to create a new block
-  - drag existing chips to reschedule in-grid
-- Day agenda view with per-member grouping and timeline bars.
+- Today agenda view with per-member grouping and timeline bars.
+- Visible quick mode switch: **Today / Week / Month**.
+- Visible print actions: `Print week` and `Print month`.
 - Calendar toolbar quick-add: `+ Event` and `+ Task` (reduced clicks).
 - Click any item to open linked task/block details.
 - Blocks support `linkedCardId`, `source/sourceId`, `eventType`, `ownerUserId`, `seriesId`, `occurrenceIndex`, and `recurrence` metadata.
@@ -38,6 +38,12 @@ Standalone personal operating system for decisions, task flow, planning blocks, 
 - Prompt templates in settings (`quick`, `reflect`, `decision`) + configurable default template key.
 - Review queue UX improved with template visibility and richer history panel.
 
+### Epic 3.5 — Kids themes + animations v1
+- Per-member themes: `default`, `unicorn`, `rainbow`, `space`, `dino`.
+- Per-member animation toggle (chip float + completion sparkle).
+- Motion is subtle and disabled automatically for users with `prefers-reduced-motion`.
+- Family settings editor in Group + Access tab for theme / birthday / animation updates.
+
 ### Epic 4 — Google read-first adapter scaffold (safe)
 - Adapter config placeholders under `settings.googleAdapter`.
 - Import pathway: `POST /api/integrations/google/import`.
@@ -46,10 +52,10 @@ Standalone personal operating system for decisions, task flow, planning blocks, 
 - Write-back hard-disabled (`writeEnabled: false`).
 
 ### Should/Killer items implemented
-- Today command center panel in Calendar tab:
-  - next events
-  - due tasks
-  - same-day conflicts summary
+- Family command center panel in Family Calendar tab:
+  - next 24h highlights (events + scheduled tasks)
+  - conflict indicators
+  - birthday indicators (when birthdays are set on member profiles)
 - Conflict detection suggestions: `GET /api/insights/conflicts` with actionable safe shift hints.
 - One-click conflict apply: `POST /api/insights/conflicts/apply` for safe reschedules.
 - Review batching mode in UI + keyboard quick actions (`j/k`, `1-5`, `y/n`, `e`).
