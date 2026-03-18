@@ -15,7 +15,7 @@ const TODAY_CAP = 5;
 const GROUP_ROLES = ["owner", "adult", "member", "child"];
 const RECURRENCE_FREQ = ["none", "daily", "weekly", "monthly"];
 const MEMBER_WRITE_SCOPES = ["none", "own", "shared"];
-const FAMILY_THEMES = ["default", "unicorn", "rainbow", "space", "dino"];
+const FAMILY_THEMES = ["default", "wife", "kid-unicorn", "kid-sunshine", "unicorn", "rainbow", "space", "dino"];
 
 function inDays(days, hour = 9, minute = 0) {
   const d = new Date();
@@ -46,9 +46,9 @@ function familyDemoSeed(now) {
     ],
     memberProfiles: [
       { id: id("mbr"), userId: ownerId, groupId: "group_family", displayName: "Parent Admin", color: "#4f8cff", role: "owner", theme: "default", animationsEnabled: true, birthday: "", createdAt: now, updatedAt: now },
-      { id: id("mbr"), userId: jordiId, groupId: "group_family", displayName: "Jordi", color: "#12b886", role: "adult", theme: "rainbow", animationsEnabled: true, birthday: "", createdAt: now, updatedAt: now },
-      { id: id("mbr"), userId: issyId, groupId: "group_family", displayName: "Issy", color: "#ff6ec7", role: "child", theme: "unicorn", animationsEnabled: true, birthday: "", createdAt: now, updatedAt: now },
-      { id: id("mbr"), userId: sophieId, groupId: "group_family", displayName: "Sophie", color: "#64d2ff", role: "child", theme: "space", animationsEnabled: true, birthday: "", createdAt: now, updatedAt: now }
+      { id: id("mbr"), userId: jordiId, groupId: "group_family", displayName: "Jordi", color: "#12b886", role: "adult", theme: "wife", animationsEnabled: true, birthday: "", createdAt: now, updatedAt: now },
+      { id: id("mbr"), userId: issyId, groupId: "group_family", displayName: "Issy", color: "#ff6ec7", role: "child", theme: "kid-unicorn", animationsEnabled: true, birthday: "", createdAt: now, updatedAt: now },
+      { id: id("mbr"), userId: sophieId, groupId: "group_family", displayName: "Sophie", color: "#64d2ff", role: "child", theme: "kid-sunshine", animationsEnabled: true, birthday: "", createdAt: now, updatedAt: now }
     ],
     blocks: [
       { title: "School drop-off", date: fmtDate(d1), start: "08:15", end: "08:45", ownerUserId: ownerId, eventType: "school", notes: "Lunchboxes + library books" },

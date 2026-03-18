@@ -40,7 +40,23 @@ function isOwner() { return state.identity?.role === "owner"; }
 function userDisplay(id) { return state.users.find((u) => u.id === id)?.displayName || id || "Unassigned"; }
 function memberClass(id) { return `member-${(id || "none").toLowerCase().replace(/[^a-z0-9]/g, "-")}`; }
 function memberProfile(id) { return state.members.find((m) => m.userId === id); }
-function memberThemeClass(id) { return `theme-${memberProfile(id)?.theme || "default"}`; }
+const THEME_OPTIONS = [
+  { value: "default", label: "Default · Dark Digital" },
+  { value: "wife", label: "Wife · Warm Glow" },
+  { value: "kid-unicorn", label: "Kid A · Unicorn Rainbows (Blue focus)" },
+  { value: "kid-sunshine", label: "Kid B · Sunshine Fairies (Yellow focus)" }
+];
+const THEME_ALIASES = {
+  rainbow: "kid-unicorn",
+  unicorn: "kid-unicorn",
+  space: "kid-sunshine",
+  dino: "kid-sunshine"
+};
+function normalizeTheme(theme) {
+  const raw = String(theme || "default").trim();
+  return THEME_ALIASES[raw] || raw || "default";
+}
+function memberThemeClass(id) { return `theme-${normalizeTheme(memberProfile(id)?.theme)}`; }
 function memberAnimEnabled(id) { return memberProfile(id)?.animationsEnabled !== false; }
 function escapeHtml(v) { return String(v || "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#039;"); }
 function todayCount() { return state.cards.filter((c) => c.lane === "Today").length; }
@@ -385,8 +401,8 @@ function renderGroupAccess() {
   el.actingUserId.value = state.actor.userId; el.actingGroupId.value = state.actor.groupId;
   el.usersList.innerHTML = state.users.map((u)=>`<article class="feedback-item"><strong>${escapeHtml(u.displayName)}</strong><div class="muted">${u.id}</div></article>`).join("");
   el.membershipsList.innerHTML = state.memberships.map((m)=>`<article class="feedback-item"><strong>${m.groupId}</strong><div class="muted">${m.userId} → ${m.role}</div></article>`).join("");
-  el.memberSettings.innerHTML = state.members.map((m)=>`<article class="feedback-item"><strong>${escapeHtml(m.displayName)}</strong><div class="inline"><label>Theme <select data-theme="${m.id}"><option value="default" ${m.theme==="default"?"selected":""}>default</option><option value="unicorn" ${m.theme==="unicorn"?"selected":""}>unicorn</option><option value="rainbow" ${m.theme==="rainbow"?"selected":""}>rainbow</option><option value="space" ${m.theme==="space"?"selected":""}>space</option><option value="dino" ${m.theme==="dino"?"selected":""}>dino</option></select></label><label><input type="checkbox" data-anim="${m.id}" ${m.animationsEnabled!==false?"checked":""}/> Animations</label><label>Birthday <input type="date" data-bday="${m.id}" value="${escapeHtml(m.birthday||"")}"/></label><button data-save-member="${m.id}">Save</button></div></article>`).join("");
-  el.memberSettings.querySelectorAll("[data-save-member]").forEach((btn)=>btn.addEventListener("click", async ()=>{const id=btn.dataset.saveMember; const theme=el.memberSettings.querySelector(`[data-theme="${id}"]`)?.value||"default"; const animationsEnabled=!!el.memberSettings.querySelector(`[data-anim="${id}"]`)?.checked; const birthday=el.memberSettings.querySelector(`[data-bday="${id}"]`)?.value||""; await api(`/api/members/${id}`,{method:"PATCH",body:JSON.stringify({theme,animationsEnabled,birthday})}); await loadAll();}));
+  el.memberSettings.innerHTML = state.members.map((m)=>`<article class="feedback-item"><strong>${escapeHtml(m.displayName)}</strong><div class="inline"><label>Theme <select data-theme="${m.id}">${THEME_OPTIONS.map((opt)=>`<option value="${opt.value}" ${normalizeTheme(m.theme)===opt.value?"selected":""}>${escapeHtml(opt.label)}</option>`).join("")}</select></label><label><input type="checkbox" data-anim="${m.id}" ${m.animationsEnabled!==false?"checked":""}/> Animations</label><label>Birthday <input type="date" data-bday="${m.id}" value="${escapeHtml(m.birthday||"")}"/></label><button data-save-member="${m.id}">Save</button></div></article>`).join("");
+  el.memberSettings.querySelectorAll("[data-save-member]").forEach((btn)=>btn.addEventListener("click", async ()=>{const id=btn.dataset.saveMember; const theme=normalizeTheme(el.memberSettings.querySelector(`[data-theme="${id}"]`)?.value||"default"); const animationsEnabled=!!el.memberSettings.querySelector(`[data-anim="${id}"]`)?.checked; const birthday=el.memberSettings.querySelector(`[data-bday="${id}"]`)?.value||""; await api(`/api/members/${id}`,{method:"PATCH",body:JSON.stringify({theme,animationsEnabled,birthday})}); await loadAll();}));
 }
 
 el.saveActor.addEventListener("click", async ()=>{state.actor.userId=el.actingUserId.value.trim()||"user_owner"; state.actor.groupId=el.actingGroupId.value.trim()||"group_family"; localStorage.setItem("decisionos.userId", state.actor.userId); localStorage.setItem("decisionos.groupId", state.actor.groupId); await loadAll();});
