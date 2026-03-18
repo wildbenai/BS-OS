@@ -198,3 +198,8 @@ input, textarea, select {
   .left-actions > * { flex: 0 0 auto; }
   .calendar-cell { min-height: 120px; }
 }
+
+
+body.theme-page-wife .calendar-grid, body.theme-page-wife .week-grid, body.theme-page-wife .day-agenda { box-shadow: inset 0 0 0 1px rgba(240,140,183,.35), 0 0 0 1px rgba(255,190,122,.18); }
+body.theme-page-kid-unicorn .calendar-grid, body.theme-page-kid-unicorn .week-grid, body.theme-page-kid-unicorn .day-agenda { box-shadow: inset 0 0 0 1px rgba(115,212,255,.45), 0 0 24px rgba(255,130,216,.16); }
+body.theme-page-kid-sunshine .calendar-grid, body.theme-page-kid-sunshine .week-grid, body.theme-page-kid-sunshine .day-agenda { box-shadow: inset 0 0 0 1px rgba(255,216,78,.50), 0 0 24px rgba(255,179,71,.16); }

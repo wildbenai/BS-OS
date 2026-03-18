@@ -57,6 +57,16 @@ function normalizeTheme(theme) {
   return THEME_ALIASES[raw] || raw || "default";
 }
 function memberThemeClass(id) { return `theme-${normalizeTheme(memberProfile(id)?.theme)}`; }
+
+function applyActiveFamilyTheme() {
+  const cls = Array.from(document.body.classList).filter((c)=>c.startsWith('theme-page-'));
+  cls.forEach((c)=>document.body.classList.remove(c));
+  if (!state.calendarMemberFilter) return;
+  const m = state.members.find((x)=>x.userId===state.calendarMemberFilter);
+  if (!m) return;
+  const t = normalizeTheme(m.theme || 'default');
+  if (t !== 'default') document.body.classList.add(`theme-page-${t}`);
+}
 function memberAnimEnabled(id) { return memberProfile(id)?.animationsEnabled !== false; }
 function escapeHtml(v) { return String(v || "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#039;"); }
 function todayCount() { return state.cards.filter((c) => c.lane === "Today").length; }
@@ -75,7 +85,7 @@ function render() {
   el.identityBadge.textContent = `as ${state.identity?.role || "member"} · ${state.actor.userId}`;
   hydrateOwnerSelects();
   hydrateMemberFilter();
-  renderDefaultReviewMode(); renderBoard(); renderCalendar(); renderReview(); renderGroupAccess(); renderFamilyCommandCenter();
+  renderDefaultReviewMode(); renderBoard(); renderCalendar(); renderReview(); renderGroupAccess(); renderFamilyCommandCenter(); applyActiveFamilyTheme();
 }
 
 function hydrateMemberFilter() {
@@ -326,7 +336,7 @@ el.viewMonth.addEventListener("click",()=>setCalView("month")); el.viewWeek.addE
 function setCalView(v){state.calendarView=v; [el.viewMonth,el.viewWeek,el.viewDay].forEach((b)=>b.classList.remove("active")); (v==="month"?el.viewMonth:v==="week"?el.viewWeek:el.viewDay).classList.add("active"); renderCalendar();}
 
 el.quickAddEvent.addEventListener("click",()=>quickAddEvent()); el.quickAddTask.addEventListener("click",()=>quickAddTask());
-el.calendarMemberFilter?.addEventListener("change", async ()=>{ state.calendarMemberFilter = el.calendarMemberFilter.value; localStorage.setItem("decisionos.calendarMemberFilter", state.calendarMemberFilter); await loadAll(); });
+el.calendarMemberFilter?.addEventListener("change", async ()=>{ state.calendarMemberFilter = el.calendarMemberFilter.value; localStorage.setItem("decisionos.calendarMemberFilter", state.calendarMemberFilter); await loadAll(); applyActiveFamilyTheme(); });
 el.printWeeklyPreview?.addEventListener("click", ()=>{
   const weekStart = getWeekStart(state.calendarDate).toISOString().slice(0,10);
   const m = state.calendarMemberFilter ? `&memberId=${encodeURIComponent(state.calendarMemberFilter)}` : "";
