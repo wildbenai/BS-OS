@@ -5,12 +5,13 @@ const state = {
   defaultReviewMode: "score",
   cards: [], blocks: [], reviewQueue: [], reviewResults: [],
   calendarDate: new Date(), calendarView: "month",
-  identity: null, users: [], memberships: [], conflicts: [],
+  identity: null, users: [], memberships: [], members: [], conflicts: [],
   reviewBatchMode: false, reviewCursor: 0,
+  calendarMemberFilter: localStorage.getItem("decisionos.calendarMemberFilter") || "",
   actor: { userId: localStorage.getItem("decisionos.userId") || "user_owner", groupId: localStorage.getItem("decisionos.groupId") || "group_family" }
 };
 
-const el = Object.fromEntries(["boardLanes","todayBadge","identityBadge","cardModal","cardForm","cancelCard","detailModal","detailBody","closeDetail","blockForm","resetBlock","importGoogle","calendarLabel","calendarGrid","weekGrid","dayAgenda","calendarPrev","calendarNext","viewMonth","viewWeek","viewDay","calendarItemModal","calendarItemBody","closeCalendarItem","reviewQueue","reviewResults","defaultReviewMode","conflictList","nightBeforeList","councilSummary","refreshConflicts","runNightBefore","refreshCouncil","actingUserId","actingGroupId","saveActor","usersList","membershipsList","placeholderName","placeholderRole","createPlaceholder","todayCommand","quickAddEvent","quickAddTask","recurrenceFreq","recurrenceCountWrap","cardOwnerUserId","blockOwnerUserId","reviewBatchToggle","reviewBatchApply"].map((id) => [camel(id), document.getElementById(id)]));
+const el = Object.fromEntries(["boardLanes","todayBadge","identityBadge","cardModal","cardForm","cancelCard","detailModal","detailBody","closeDetail","blockForm","resetBlock","importGoogle","calendarLabel","calendarGrid","weekGrid","dayAgenda","calendarPrev","calendarNext","viewMonth","viewWeek","viewDay","calendarItemModal","calendarItemBody","closeCalendarItem","reviewQueue","reviewResults","defaultReviewMode","conflictList","nightBeforeList","councilSummary","refreshConflicts","runNightBefore","refreshCouncil","actingUserId","actingGroupId","saveActor","usersList","membershipsList","placeholderName","placeholderRole","createPlaceholder","todayCommand","quickAddEvent","quickAddTask","recurrenceFreq","recurrenceCountWrap","cardOwnerUserId","blockOwnerUserId","reviewBatchToggle","reviewBatchApply","calendarMemberFilter","printWeeklyPreview","printMonthlyPreview"].map((id) => [camel(id), document.getElementById(id)]));
 function camel(s){return s.replace(/-([a-z])/g,(_,c)=>c.toUpperCase())}
 
 const modeLabels = { yesno: "Yes / No", score: "1-5", emoji: "Emoji" };
@@ -27,10 +28,11 @@ async function api(url, options = {}) {
 }
 
 async function loadAll() {
-  const [meta, cards, blocks, reviewQueue, reviewResults, access] = await Promise.all([
-    api("/api/meta"), api("/api/cards"), api("/api/blocks"), api("/api/review/queue"), api("/api/review/results?limit=20"), api("/api/access")
+  const memberQ = state.calendarMemberFilter ? `?memberId=${encodeURIComponent(state.calendarMemberFilter)}` : "";
+  const [meta, cards, blocks, reviewQueue, reviewResults, access, members] = await Promise.all([
+    api("/api/meta"), api(`/api/cards${memberQ}`), api(`/api/blocks${memberQ}`), api("/api/review/queue"), api("/api/review/results?limit=20"), api("/api/access"), api("/api/members")
   ]);
-  Object.assign(state, { lanes: meta.lanes, todayCap: meta.todayCap, reviewModes: meta.reviewModes, defaultReviewMode: meta.defaultReviewMode, identity: meta.identity, cards, blocks, reviewQueue, reviewResults, users: access.users, memberships: access.memberships });
+  Object.assign(state, { lanes: meta.lanes, todayCap: meta.todayCap, reviewModes: meta.reviewModes, defaultReviewMode: meta.defaultReviewMode, identity: meta.identity, cards, blocks, reviewQueue, reviewResults, users: access.users, memberships: access.memberships, members });
   render();
 }
 
@@ -43,7 +45,16 @@ function todayCount() { return state.cards.filter((c) => c.lane === "Today").len
 function render() {
   el.todayBadge.textContent = `Today ${todayCount()}/${state.todayCap}`;
   el.identityBadge.textContent = `as ${state.identity?.role || "member"} · ${state.actor.userId}`;
-  hydrateOwnerSelects(); renderDefaultReviewMode(); renderBoard(); renderCalendar(); renderReview(); renderGroupAccess(); renderTodayCommand();
+  hydrateOwnerSelects();
+  hydrateMemberFilter();
+  renderDefaultReviewMode(); renderBoard(); renderCalendar(); renderReview(); renderGroupAccess(); renderTodayCommand();
+}
+
+function hydrateMemberFilter() {
+  if (!el.calendarMemberFilter) return;
+  const current = state.calendarMemberFilter;
+  el.calendarMemberFilter.innerHTML = '<option value="">All members</option>' + state.members.map((m) => `<option value="${escapeHtml(m.userId)}">${escapeHtml(m.displayName)}</option>`).join("");
+  el.calendarMemberFilter.value = current;
 }
 
 function renderDefaultReviewMode() {
@@ -287,6 +298,17 @@ el.viewMonth.addEventListener("click",()=>setCalView("month")); el.viewWeek.addE
 function setCalView(v){state.calendarView=v; [el.viewMonth,el.viewWeek,el.viewDay].forEach((b)=>b.classList.remove("active")); (v==="month"?el.viewMonth:v==="week"?el.viewWeek:el.viewDay).classList.add("active"); renderCalendar();}
 
 el.quickAddEvent.addEventListener("click",()=>quickAddEvent()); el.quickAddTask.addEventListener("click",()=>quickAddTask());
+el.calendarMemberFilter?.addEventListener("change", async ()=>{ state.calendarMemberFilter = el.calendarMemberFilter.value; localStorage.setItem("decisionos.calendarMemberFilter", state.calendarMemberFilter); await loadAll(); });
+el.printWeeklyPreview?.addEventListener("click", ()=>{
+  const weekStart = getWeekStart(state.calendarDate).toISOString().slice(0,10);
+  const m = state.calendarMemberFilter ? `&memberId=${encodeURIComponent(state.calendarMemberFilter)}` : "";
+  window.open(`/api/print/weekly?weekStart=${weekStart}${m}&format=html`, "_blank");
+});
+el.printMonthlyPreview?.addEventListener("click", ()=>{
+  const month = `${state.calendarDate.getFullYear()}-${String(state.calendarDate.getMonth()+1).padStart(2,"0")}`;
+  const m = state.calendarMemberFilter ? `&memberId=${encodeURIComponent(state.calendarMemberFilter)}` : "";
+  window.open(`/api/print/monthly?month=${month}${m}&format=html`, "_blank");
+});
 function quickAddEvent(date=new Date().toISOString().slice(0,10)){if(!isOwner())return; document.querySelector('[data-tab="calendar"]').click(); el.blockForm.elements.id.value=""; el.blockForm.elements.date.value=date; el.blockForm.elements.start.value||="09:00"; el.blockForm.elements.end.value||="10:00"; el.blockForm.elements.title.focus();}
 function quickAddTask(date=new Date().toISOString().slice(0,10)){if(!isOwner())return; openCardModal({ lane:"Today", scheduledDate:date, scheduledStart:"09:00", scheduledEnd:"09:30", taskStatus:"todo" });}
 
