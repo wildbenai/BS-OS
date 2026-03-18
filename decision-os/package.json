@@ -11,6 +11,7 @@
     "test:smoke": "node tests/smoke.mjs"
   },
   "dependencies": {
-    "express": "^4.19.2"
+    "express": "^4.19.2",
+    "playwright": "^1.53.2"
   }
 }
