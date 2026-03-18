@@ -20,7 +20,7 @@
 
     <nav class="tabs">
       <button data-tab="board" class="tab active">Board</button>
-      <button data-tab="calendar" class="tab">Calendar</button>
+      <button data-tab="familyCalendar" class="tab" id="familyCalendarTab">Family Calendar</button>
       <button data-tab="review" class="tab">Review Queue</button>
       <button data-tab="planning" class="tab">Planning Intel</button>
       <button data-tab="group" class="tab">Group + Access</button>
@@ -34,7 +34,7 @@
         <div id="boardLanes" class="board"></div>
       </section>
 
-      <section id="calendar" class="panel">
+      <section id="familyCalendar" class="panel">
         <div id="todayCommand" class="today-shell"></div>
 
         <form id="blockForm" class="card form-grid">
@@ -97,7 +97,7 @@
           <div class="segmented" role="tablist" aria-label="Calendar views">
             <button id="viewMonth" class="active" aria-label="Month view">Month</button>
             <button id="viewWeek" aria-label="Week view">Week</button>
-            <button id="viewDay" aria-label="Day agenda view">Day</button>
+            <button id="viewDay" aria-label="Today agenda view">Today</button>
           </div>
         </div>
 
@@ -152,6 +152,8 @@
           </label>
           <div class="actions"><button id="createPlaceholder">Add placeholder member</button></div>
         </div>
+        <h3>Family member settings</h3>
+        <div id="memberSettings" class="stack"></div>
         <h3>Users</h3>
         <div id="usersList" class="stack"></div>
         <h3>Memberships</h3>

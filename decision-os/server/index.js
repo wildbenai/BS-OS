@@ -15,6 +15,56 @@ const TODAY_CAP = 5;
 const GROUP_ROLES = ["owner", "adult", "member", "child"];
 const RECURRENCE_FREQ = ["none", "daily", "weekly", "monthly"];
 const MEMBER_WRITE_SCOPES = ["none", "own", "shared"];
+const FAMILY_THEMES = ["default", "unicorn", "rainbow", "space", "dino"];
+
+function inDays(days, hour = 9, minute = 0) {
+  const d = new Date();
+  d.setHours(hour, minute, 0, 0);
+  d.setDate(d.getDate() + days);
+  return d;
+}
+function fmtDate(d) { return d.toISOString().slice(0, 10); }
+
+function familyDemoSeed(now) {
+  const ownerId = "user_owner";
+  const jordiId = "user_jordi";
+  const issyId = "user_issy";
+  const sophieId = "user_sophie";
+  const d0 = inDays(0), d1 = inDays(1), d2 = inDays(2), d5 = inDays(5), d7 = inDays(7);
+  return {
+    users: [
+      { id: ownerId, displayName: "Parent Admin", email: "owner@local", isPlaceholder: false, createdAt: now },
+      { id: jordiId, displayName: "Jordi (Parent)", email: "jordi.placeholder@local", isPlaceholder: true, createdAt: now },
+      { id: issyId, displayName: "Issy", email: "issy.placeholder@local", isPlaceholder: true, createdAt: now },
+      { id: sophieId, displayName: "Sophie", email: "sophie.placeholder@local", isPlaceholder: true, createdAt: now }
+    ],
+    memberships: [
+      { id: id("mem"), userId: ownerId, groupId: "group_family", role: "owner", createdAt: now },
+      { id: id("mem"), userId: jordiId, groupId: "group_family", role: "adult", createdAt: now },
+      { id: id("mem"), userId: issyId, groupId: "group_family", role: "child", createdAt: now },
+      { id: id("mem"), userId: sophieId, groupId: "group_family", role: "child", createdAt: now }
+    ],
+    memberProfiles: [
+      { id: id("mbr"), userId: ownerId, groupId: "group_family", displayName: "Parent Admin", color: "#4f8cff", role: "owner", theme: "default", animationsEnabled: true, birthday: "", createdAt: now, updatedAt: now },
+      { id: id("mbr"), userId: jordiId, groupId: "group_family", displayName: "Jordi", color: "#12b886", role: "adult", theme: "rainbow", animationsEnabled: true, birthday: "", createdAt: now, updatedAt: now },
+      { id: id("mbr"), userId: issyId, groupId: "group_family", displayName: "Issy", color: "#ff6ec7", role: "child", theme: "unicorn", animationsEnabled: true, birthday: "", createdAt: now, updatedAt: now },
+      { id: id("mbr"), userId: sophieId, groupId: "group_family", displayName: "Sophie", color: "#64d2ff", role: "child", theme: "space", animationsEnabled: true, birthday: "", createdAt: now, updatedAt: now }
+    ],
+    blocks: [
+      { title: "School drop-off", date: fmtDate(d1), start: "08:15", end: "08:45", ownerUserId: ownerId, eventType: "school", notes: "Lunchboxes + library books" },
+      { title: "Piano lesson", date: fmtDate(d1), start: "16:00", end: "16:45", ownerUserId: issyId, eventType: "school", notes: "Bring music folder" },
+      { title: "Soccer training", date: fmtDate(d2), start: "17:00", end: "18:00", ownerUserId: sophieId, eventType: "health", notes: "Shin pads + water" },
+      { title: "Family dinner (grandma)", date: fmtDate(d5), start: "18:30", end: "20:00", ownerUserId: jordiId, eventType: "family", notes: "Birthday week dinner" },
+      { title: "Saturday park picnic", date: fmtDate(d7), start: "11:30", end: "13:30", ownerUserId: "", eventType: "family", notes: "Pack sunscreen" }
+    ],
+    cards: [
+      { title: "Pack school bags", lane: "Today", ownerUserId: ownerId, scheduledDate: fmtDate(d0), scheduledStart: "19:15", scheduledEnd: "19:40", taskStatus: "todo", notes: "Check permission slips" },
+      { title: "Buy birthday gift", lane: "This Week", ownerUserId: jordiId, scheduledDate: fmtDate(d2), scheduledStart: "12:30", scheduledEnd: "13:00", taskStatus: "inprogress", notes: "Sophie party for classmate" },
+      { title: "Library return", lane: "Today", ownerUserId: issyId, scheduledDate: fmtDate(d0), scheduledStart: "18:45", scheduledEnd: "19:00", taskStatus: "todo", notes: "Find dinosaur book" },
+      { title: "Wash soccer kit", lane: "Doing", ownerUserId: sophieId, scheduledDate: fmtDate(d1), scheduledStart: "20:00", scheduledEnd: "20:20", taskStatus: "todo", notes: "Need clean socks for Wednesday" }
+    ]
+  };
+}
 
 function id(prefix) {
   return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
@@ -22,8 +72,8 @@ function id(prefix) {
 
 function defaultStore() {
   const now = new Date().toISOString();
-  const ownerId = "user_owner";
   const groupId = "group_family";
+  const seed = familyDemoSeed(now);
   return {
     settings: {
       defaultReviewMode: "score",
@@ -56,24 +106,12 @@ function defaultStore() {
         branding: "SuttonOS"
       }
     },
-    users: [
-      { id: ownerId, displayName: "Owner", email: "owner@local", isPlaceholder: false, createdAt: now },
-      { id: "user_placeholder_1", displayName: "Placeholder Adult", email: "adult.placeholder@local", isPlaceholder: true, createdAt: now },
-      { id: "user_placeholder_2", displayName: "Placeholder Member", email: "member.placeholder@local", isPlaceholder: true, createdAt: now }
-    ],
+    users: seed.users,
     groups: [{ id: groupId, name: "Default Group", createdAt: now }],
-    memberships: [
-      { id: id("mem"), userId: ownerId, groupId, role: "owner", createdAt: now },
-      { id: id("mem"), userId: "user_placeholder_1", groupId, role: "adult", createdAt: now },
-      { id: id("mem"), userId: "user_placeholder_2", groupId, role: "member", createdAt: now }
-    ],
-    memberProfiles: [
-      { id: id("mbr"), userId: ownerId, groupId, displayName: "Owner", color: "#1f6feb", role: "owner", createdAt: now, updatedAt: now },
-      { id: id("mbr"), userId: "user_placeholder_1", groupId, displayName: "Placeholder Adult", color: "#2da44e", role: "adult", createdAt: now, updatedAt: now },
-      { id: id("mbr"), userId: "user_placeholder_2", groupId, displayName: "Placeholder Member", color: "#bf8700", role: "member", createdAt: now, updatedAt: now }
-    ],
-    cards: [],
-    blocks: [],
+    memberships: seed.memberships,
+    memberProfiles: seed.memberProfiles,
+    cards: seed.cards.map(normalizeCard),
+    blocks: seed.blocks.map(normalizeBlock),
     feedback: [],
     reviewQueue: [],
     reviewResults: [],
@@ -220,9 +258,31 @@ function readStore() {
     const existing = store.memberProfiles.find((p) => p.userId === m.userId && p.groupId === m.groupId);
     if (!existing) {
       const now = new Date().toISOString();
-      store.memberProfiles.push({ id: id("mbr"), userId: m.userId, groupId: m.groupId, displayName: user?.displayName || m.userId, color: "#6e7781", role: m.role, createdAt: now, updatedAt: now });
+      store.memberProfiles.push({ id: id("mbr"), userId: m.userId, groupId: m.groupId, displayName: user?.displayName || m.userId, color: "#6e7781", role: m.role, theme: "default", animationsEnabled: true, birthday: "", createdAt: now, updatedAt: now });
     }
   }
+  store.memberProfiles = store.memberProfiles.map((m) => ({
+    ...m,
+    theme: FAMILY_THEMES.includes(m.theme) ? m.theme : "default",
+    animationsEnabled: m.animationsEnabled !== false,
+    birthday: String(m.birthday || "")
+  }));
+  applyFamilySeedIfEmpty(store);
+  return store;
+}
+
+function applyFamilySeedIfEmpty(store) {
+  if (store.cards.length || store.blocks.length) return store;
+  const now = new Date().toISOString();
+  const seed = familyDemoSeed(now);
+  const userIds = new Set(store.users.map((u) => u.id));
+  seed.users.forEach((u) => { if (!userIds.has(u.id)) store.users.push(u); });
+  const memberKeys = new Set(store.memberships.map((m) => `${m.userId}:${m.groupId}`));
+  seed.memberships.forEach((m) => { if (!memberKeys.has(`${m.userId}:${m.groupId}`)) store.memberships.push(m); });
+  const profileKeys = new Set(store.memberProfiles.map((m) => `${m.userId}:${m.groupId}`));
+  seed.memberProfiles.forEach((m) => { if (!profileKeys.has(`${m.userId}:${m.groupId}`)) store.memberProfiles.push(m); });
+  store.cards = seed.cards.map(normalizeCard);
+  store.blocks = seed.blocks.map(normalizeBlock);
   return store;
 }
 
@@ -475,7 +535,7 @@ app.post("/api/members", requireRole(true), (req, res) => {
   if (!GROUP_ROLES.includes(role)) return res.status(400).json({ error: "invalid role" });
   if (store.memberProfiles.find((p) => p.userId === userId && p.groupId === groupId)) return res.status(409).json({ error: "member profile exists" });
   const now = new Date().toISOString();
-  const profile = { id: id("mbr"), userId, groupId, displayName: String(req.body.displayName || userId).trim(), color: String(req.body.color || "#6e7781").trim(), role, createdAt: now, updatedAt: now };
+  const profile = { id: id("mbr"), userId, groupId, displayName: String(req.body.displayName || userId).trim(), color: String(req.body.color || "#6e7781").trim(), role, theme: FAMILY_THEMES.includes(String(req.body.theme || "default").trim()) ? String(req.body.theme || "default").trim() : "default", animationsEnabled: req.body.animationsEnabled !== false, birthday: String(req.body.birthday || ""), createdAt: now, updatedAt: now };
   store.memberProfiles.push(profile);
   writeStore(store);
   res.status(201).json(profile);
@@ -489,7 +549,17 @@ app.patch("/api/members/:id", requireRole(true), (req, res) => {
   const current = store.memberProfiles[idx];
   const nextRole = req.body.role !== undefined ? String(req.body.role).trim() : current.role;
   if (!GROUP_ROLES.includes(nextRole)) return res.status(400).json({ error: "invalid role" });
-  const updated = { ...current, displayName: req.body.displayName !== undefined ? String(req.body.displayName).trim() : current.displayName, color: req.body.color !== undefined ? String(req.body.color).trim() : current.color, role: nextRole, updatedAt: new Date().toISOString() };
+  const nextTheme = req.body.theme !== undefined ? String(req.body.theme).trim() : (current.theme || "default");
+  const updated = {
+    ...current,
+    displayName: req.body.displayName !== undefined ? String(req.body.displayName).trim() : current.displayName,
+    color: req.body.color !== undefined ? String(req.body.color).trim() : current.color,
+    role: nextRole,
+    theme: FAMILY_THEMES.includes(nextTheme) ? nextTheme : "default",
+    animationsEnabled: req.body.animationsEnabled !== undefined ? Boolean(req.body.animationsEnabled) : current.animationsEnabled !== false,
+    birthday: req.body.birthday !== undefined ? String(req.body.birthday).trim() : String(current.birthday || ""),
+    updatedAt: new Date().toISOString()
+  };
   store.memberProfiles[idx] = updated;
   const membership = store.memberships.find((m) => m.userId === updated.userId && m.groupId === updated.groupId);
   if (membership) membership.role = updated.role;
@@ -846,6 +916,7 @@ app.get("/api/print/monthly", requireRole(false), async (req, res) => {
   }
 });
 
+app.get(["/family-calendar", "/calendar/family"], (req, res) => res.sendFile(path.join(root, "client", "index.html")));
 app.get("*", (req, res) => res.sendFile(path.join(root, "client", "index.html")));
 const port = Number(process.env.PORT || 3100);
 app.listen(port, () => console.log(`decision-os listening on http://localhost:${port}`));
