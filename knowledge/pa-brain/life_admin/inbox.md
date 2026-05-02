@@ -8,6 +8,11 @@
 - [ ] Get reference photo of Issy's star PJs from Ben → needed for Jordi's gift sourcing.
 - [ ] RAG v1 follow-up: run quality pass (metadata boosts + retrieval eval set), then mark implementation baseline complete.
 - [ ] Trading high-intensity data upgrade: set up fast news/event feed + premium market data keys (if chosen) so Skippy can wire low-latency inputs before next trading session.
+- [ ] Remote browser ops from phone: implement always-on desktop Browser Relay setup (primary) + VPS Playwright fallback, with secure checkpoints and runbook.
+- [ ] BS.OS GitHub backup + release prep: complete repo auth/push, then resume SuttonOS implementation from current handoff docs and sprint board.
+- [ ] Intake lane reliability: fix Telegram routing for `Skippy Idea Intake` group (`-1003890004920`) so queued bursts are received reliably without manual mention workarounds.
+- [ ] Project dashboard initiative: evaluate open-source GitHub options for a unified projects dashboard (status, owners, priorities, blockers, ETA), recommend best fit for BS.OS integration, and prepare implementation plan.
+- [ ] Capability expansion scan: review top OpenClaw skills and high-leverage GitHub tooling that can extend Skippy’s capabilities; shortlist top 5 integrations with rationale, risk, setup effort, and expected ROI.
 
 ## Next
 
