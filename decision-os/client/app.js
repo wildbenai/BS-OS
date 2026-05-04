@@ -357,7 +357,22 @@ el.printMonthlyPreview?.addEventListener("click", ()=>{
   const m = state.calendarMemberFilter ? `&memberId=${encodeURIComponent(state.calendarMemberFilter)}` : "";
   window.open(`/api/print/monthly?month=${month}${m}&format=html`, "_blank");
 });
-function quickAddEvent(date=new Date().toISOString().slice(0,10)){if(!isOwner())return; document.querySelector('[data-tab="familyCalendar"]')?.click(); el.blockForm.elements.id.value=""; el.blockForm.elements.date.value=date; el.blockForm.elements.start.value||="09:00"; el.blockForm.elements.end.value||="10:00"; el.blockForm.elements.title.focus();}
+function quickAddEvent(date=new Date().toISOString().slice(0,10)){
+  if(!isOwner()) return;
+  document.querySelector('[data-tab="familyCalendar"]')?.click();
+  el.blockForm.elements.id.value = "";
+  el.blockForm.elements.title.value = "";
+  el.blockForm.elements.notes.value = "";
+  el.blockForm.elements.linkedCardId.value = "";
+  el.blockForm.elements.date.value = date;
+  el.blockForm.elements.start.value = "09:00";
+  el.blockForm.elements.end.value = "10:00";
+  if (el.blockForm.elements.eventType) el.blockForm.elements.eventType.value = "family";
+  if (el.blockForm.elements.ownerUserId && !el.blockForm.elements.ownerUserId.value) {
+    el.blockForm.elements.ownerUserId.value = state.actingUserId || "";
+  }
+  el.blockForm.elements.title.focus();
+}
 function quickAddTask(date=new Date().toISOString().slice(0,10)){if(!isOwner())return; openCardModal({ lane:"Today", scheduledDate:date, scheduledStart:"09:00", scheduledEnd:"09:30", taskStatus:"todo" });}
 
 function renderReview() {
