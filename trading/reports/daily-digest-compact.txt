@@ -1,0 +1,3 @@
+• Gate: PASS (142122 sig / 251 orders / 0 errors)
+• Top risk: breakout_20 slippage drag (-8.83%->-9.94%)
+• Today: keep paper/live as configured; cap breakout_20 risk and watch fills

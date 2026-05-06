@@ -41,6 +41,17 @@ Because this VPS is headless, use one of these:
 
 Operator remains confirm-first for risky actions (`payment_submit`, etc.).
 
+## Stagehand operator path (v2)
+For difficult sites (Amazon/Airbnb), you can use Stagehand-based browsing:
+
+```bash
+cd /home/ubuntu/.openclaw/workspace/web-operator
+npm install
+OPENAI_API_KEY=... node src/stagehand_amazon.mjs
+```
+
+This still halts at payment checkpoint by design.
+
 ## Next steps
 - Add site-specific playbooks:
   - `tasks/amazon-add-to-cart.json`

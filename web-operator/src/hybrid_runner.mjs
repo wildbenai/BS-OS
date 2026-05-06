@@ -35,6 +35,16 @@ async function main() {
       console.log('HYBRID_OK_AUTONOMOUS_SMART');
       return;
     }
+
+    // 2b) Try Stagehand operator flow if API key exists
+    if (process.env.OPENAI_API_KEY) {
+      const sh = await run('node', ['src/stagehand_amazon.mjs']);
+      if (sh.out.includes('CHECKPOINT_REQUIRED:payment_submit')) {
+        fs.writeFileSync(LOG, JSON.stringify({ mode: 'autonomous-stagehand', ok: true, output: sh.out, err: sh.err }, null, 2));
+        console.log('HYBRID_OK_AUTONOMOUS_STAGEHAND');
+        return;
+      }
+    }
   }
 
   // 3) Escalate to interactive/browser-relay mode

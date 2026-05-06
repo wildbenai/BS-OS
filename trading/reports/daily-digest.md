@@ -1,10 +1,10 @@
 # Daily Trading Ops Digest
 
-Generated: 2026-03-01T02:00:34.373335+00:00
+Generated: 2026-05-05T20:55:01.285389+00:00
 
 ## Campaign gates
-- overall_pass: False
-- signals/orders/errors: 21/0/0
+- overall_pass: True
+- signals/orders/errors: 143786/251/0
 - error_rate: 0.0
 
 ## Slippage stability (avg return)
@@ -17,15 +17,12 @@ Generated: 2026-03-01T02:00:34.373335+00:00
 # Trading Watchdog (24h)
 
 ## trading
-- last_event: 2026-02-28T23:46:16.226820+00:00
-- signal: 19
-- skip: 3
-- paper_test_order: 1
-- blocked: 1
+- last_event: 2026-05-05T20:15:06.292922+00:00
+- signal: 3072
+- blocked: 384
 
 ## trading_hi
-- last_event: 2026-02-28T23:56:10.988138+00:00
-- signal: 2
-- skip: 2
+- last_event: none
+- no recent events
 
 
